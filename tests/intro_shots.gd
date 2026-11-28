@@ -97,9 +97,9 @@ func _run() -> void:
 				_measure(bg, rect, keep, "caption shot %d" % int(b["shot"]))
 			var skip_rect: Rect2 = pro._skip.get_global_rect().grow(6.0)
 			var skip_col: Color = pro._skip.get_theme_color("font_color")
-			pro._skip.visible = false
+			pro._skip.modulate.a = 0.0         # transparent, not hidden: hiding would collapse the pill
 			var bg2 := await _frame()
-			pro._skip.visible = true
+			pro._skip.modulate.a = 1.0
 			_measure(bg2, skip_rect, skip_col, "skip hint (shot %d)" % int(b["shot"]))
 			pro._shot_left = 0.01
 			await create_timer(0.4).timeout

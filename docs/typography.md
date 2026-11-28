@@ -41,3 +41,12 @@ narrower than IBM Plex Mono, so the widened panels above still fit with room to 
 - **Menu items:** `UiTheme.style_menu_item()` is shared by the title and pause menus: no box, and a thin amber left rule on the focused or hovered entry. Amber is spent on focus.
 - **Components:** `label`, `keycap`, `rule`, `style_button`, `glass_panel`, `paper`, `pill`.
 - **Motion:** `UiTheme.fade_to()` and `UiTheme.appear()` jump straight to the end state under Reduce motion. The setting now covers fades and slides as well as head-bob.
+
+## Intro pass: the opening
+Measured with `tests/intro_shots.gd` (renders each crossing shot, typed card and the tutorial at 1280x720 and 1280x800, and reports the WCAG contrast of the text against the pixels behind it). On the software-rendered frames contrast was already 10 to 16 to 1 everywhere; what read badly was **stroke weight and size, timing, and hard cuts**, not contrast. So:
+- **Cormorant hairlines thin out at small sizes.** The crossing caption is 40 px at weight 700; typed cards are 32 px at weight 600 with a soft shadow; choice chips 26 px at weight 700. Do not set Cormorant below 28 px or below weight 500 for text the player has to read to continue.
+- **The caption sits on a taller, steeper scrim** (`SCRIM_HEIGHT` 360 px, 76% opaque where the text is) and comes up 0.3 s into a shot, not 1.8 s.
+- **A typed card's dim (92%) is fully up before the first character types** (0.9 s delay).
+- **The skip hint names the keys actually bound** (`Settings.binding_text`) and fills a bar while held. Idle it dims to 65%, which still measures above 4.5 to 1.
+- **No hard cuts:** the title fades out and the prologue lifts from black; the last crossing frame stays behind the tutorial (`Main.intro_hold`); the tutorial fades to black (`HUD.curtain`) and Day 1 comes up from it. Reduce motion makes typing and fades instant.
+- Measure with the pill in place: hide a label with `modulate.a = 0`, not `visible = false`, or its container collapses and the sample is taken from the wrong pixels.

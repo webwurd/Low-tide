@@ -352,7 +352,7 @@ func _process(delta: float) -> void:
 		return
 	# The skip hint is full strength while input is recent, quieter when idle.
 	_skip_idle += delta
-	_skip_pill.modulate.a = 1.0 if (_skip_idle < 4.0 or _skip_t > 0.0) else 0.55
+	_skip_pill.modulate.a = 1.0 if (_skip_idle < 4.0 or _skip_t > 0.0) else 0.65
 	# Hold to skip.
 	if Input.is_action_pressed("pause") or Input.is_action_pressed("radio_dismiss"):
 		_skip_t += delta

@@ -1941,6 +1941,7 @@ func _run() -> void:
 	ok(not mi.intro_hold and not mi.tender.visible, "backing out to the title menu returns to the title backdrop")
 	mi.hud.prologue.finished.emit()
 	mi.hud._open_tutorial()
+	await _frames(2)
 	mi.hud._tut_pick("kb")
 	for _k in 3:
 		await _frames(2)
