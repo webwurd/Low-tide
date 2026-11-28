@@ -73,7 +73,8 @@ func _run() -> void:
 	await _wait(20)
 	var hud = main.hud
 	pro = hud.prologue
-	hud._start_prologue()
+	hud._start_prologue()            # the title fades out (0.35 s), then the prologue plays
+	await create_timer(0.6).timeout
 	var beats: Array = pro._beats
 	var guard := 0
 	while not pro._done and guard < 40:
