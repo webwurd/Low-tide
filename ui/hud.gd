@@ -31,6 +31,7 @@ var _bino_range: Label
 var _bino_label: Label
 var _watch: PocketWatch
 var _assist: PanelContainer
+var morning: MorningList               # the morning jobs slip (top right, morning phase only)
 var _assist_clock: Label
 var _assist_tide: Label
 var _assist_level: Label
@@ -96,6 +97,8 @@ func _ready() -> void:
 	_build_binoculars()
 	_build_watch()
 	_build_assist()
+	morning = MorningList.new()
+	add_child(morning)
 	_build_radio()
 	_build_banner()
 	_build_fade()

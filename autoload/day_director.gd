@@ -11,6 +11,18 @@ signal week_ended
 
 const FIRST_FOUR := ["stove", "weights", "barometer", "tide_table"]
 const RITUALS := ["stove", "weights", "barometer", "tide_table", "checkin"]
+## How each morning job is worded, in one place (list, prompts and toasts all use it).
+## `ORDER` is the order Arthur would naturally do them; `PHRASE` reads mid-sentence;
+## `WHERE` says where it is (shown on Day 1).
+const ORDER := ["stove", "barometer", "tide_table", "weights", "checkin"]
+const PHRASE := {
+	"stove": "make the coffee", "barometer": "check the barometer", "tide_table": "read the tide table",
+	"weights": "wind the weights in the lighthouse", "checkin": "radio Clara",
+}
+const WHERE := {
+	"stove": "the stove, in the cottage", "barometer": "on the cottage wall", "tide_table": "on the cottage wall",
+	"weights": "in the lighthouse tower, up the path", "checkin": "the radio, on the desk",
+}
 const DUSK_MINUTE := 990.0          # 16:30 Clara nudges
 const FORCED_HOME_MINUTE := 1260.0  # 21:00 Arthur heads in on his own
 
@@ -59,6 +71,35 @@ func can_check_in() -> bool:
 
 func morning_complete() -> bool:
 	return rituals.size() >= RITUALS.size()
+
+## The jobs among `ids` that are not done yet, in the natural order.
+func remaining(ids: Array = RITUALS) -> Array:
+	var out: Array = []
+	for r in ORDER:
+		if ids.has(r) and not rituals.has(r):
+			out.append(r)
+	return out
+
+## "read the tide table and wind the weights in the lighthouse"
+static func join_phrases(list: Array) -> String:
+	var parts: Array = []
+	for id in list:
+		parts.append(String(PHRASE.get(id, id)))
+	if parts.size() <= 1:
+		return "".join(parts)
+	return ", ".join(parts.slice(0, parts.size() - 1)) + " and " + parts[parts.size() - 1]
+
+## "Still to do: ..." for a refusal, or "" when nothing is left among `ids`.
+func still_to_do(ids: Array = RITUALS) -> String:
+	var left := remaining(ids)
+	return "" if left.is_empty() else "Still to do: %s." % join_phrases(left)
+
+## Day 1's opening instruction.
+func opening_line() -> String:
+	var steps: Array = []
+	for id in ORDER.slice(0, ORDER.size() - 1):
+		steps.append(String(PHRASE[id]))
+	return "Start the day: %s, then %s." % [", ".join(steps), PHRASE["checkin"]]
 
 func step_outside() -> void:
 	if phase == Phase.MORNING:
