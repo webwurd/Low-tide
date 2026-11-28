@@ -6,6 +6,8 @@ extends Node3D
 
 
 var autostart := false
+## Tests and tools that want a new game to begin inside the cottage at once (no walk-in).
+var instant_start := false
 var player: Player
 var island: Island
 var interiors: Interiors
@@ -110,12 +112,14 @@ func new_game() -> void:
 	hud.prologue.apply_to_state()
 	DayDirector.begin_day(1)
 	_forced_home_done = false
-	_place("cottage", interiors.spawn["cottage"], 0.0)
-	_begin()
-	_autosave()
-	hud.show_card("Day 1", _day_subtitle(), 3.5)
-	if not autostart:
-		_say_opening_line()
+	if autostart or instant_start:
+		_place("cottage", interiors.spawn["cottage"], 0.0)
+		_begin()
+		_autosave()
+		hud.show_card("Day 1", _day_subtitle(), 3.5)
+		return
+	await _arrive_on_foot()
+	_say_opening_line()
 
 ## After the Day 1 card, say plainly what the morning is for.
 func _say_opening_line() -> void:
@@ -150,6 +154,168 @@ func _begin() -> void:
 
 func _autosave() -> void:
 	SaveSystem.save_game(location)
+
+# --- arriving on foot (New Watch) ---------------------------------------
+# The game opens on the island: Arthur walks up the path to the cottage, pulls the door
+# open and goes in. It is skippable (interact), and shorter with reduce_motion. While it
+# plays the clock is paused, the morning phase and Clara's reactions are left alone, and
+# nothing is saved; the usual Day 1 start (card, list, save) happens when it ends.
+
+const ARRIVE_FAR := 15.5          # metres out from the door, along its axis, where the walk starts
+const DOOR_HINGE := Vector3(-0.5, 0.0, 2.58)       # exterior cottage door, in the cottage's space
+const DOOR_LATCH := Vector3(0.36, 1.3, 2.66)
+var _arriving := false
+var _arrive_skip := false
+var _arrive_door: DoorRig
+var _arrive_hand: HandRig
+var _arrive_glow: MeshInstance3D
+
+## A point in front of the cottage door: `lx` across, `lz` out from the door (metres).
+func _door_pt(lx: float, lz: float) -> Vector3:
+	var o := Vector3(lx, 0.0, lz).rotated(Vector3.UP, Terrain.COTTAGE_YAW)
+	var x := Terrain.COTTAGE_POS.x + o.x
+	var z := Terrain.COTTAGE_POS.y + o.z
+	return Vector3(x, Terrain.height(x, z) + 0.05, z)
+
+func _arrive_door_rig() -> DoorRig:
+	if _arrive_door != null:
+		return _arrive_door
+	var mesh := island.cottage_door.get_node_or_null("../DoorPanel") as MeshInstance3D
+	if mesh == null:
+		return null
+	_arrive_door = DoorRig.wrap(mesh, DOOR_HINGE, DOOR_LATCH)
+	island.cottage_door.highlight_paths = [island.cottage_door.get_path_to(mesh)]   # the glow follows the door
+	return _arrive_door
+
+func _arrive_speed() -> float:
+	return 0.55 if bool(Settings.v("reduce_motion")) else 1.0
+
+## Runs `fn(0..1)` once per frame over `seconds` (scaled by reduce_motion). False if skipped.
+func _arrive_step(seconds: float, fn: Callable) -> bool:
+	var dur := seconds * _arrive_speed()
+	var t := 0.0
+	while t < dur:
+		if _arrive_skip:
+			return false
+		fn.call(smoothstep(0.0, 1.0, t / dur))
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	fn.call(1.0)
+	return not _arrive_skip
+
+func _arrive_view(pos: Vector3, yaw: float, pitch: float, bob := 0.0) -> void:
+	player.global_position = pos
+	player.yaw = yaw
+	player.pitch = pitch
+	player.rotation.y = yaw
+	player.cam.rotation.x = pitch
+	player.cam.position.y = Player.EYE + (0.0 if bool(Settings.v("reduce_motion")) else sin(bob) * 0.045)
+
+func _arrive_on_foot() -> void:
+	var rig := _arrive_door_rig()
+	_arriving = true
+	_busy = true
+	_arrive_skip = false
+	ReactiveDirector.enabled = false
+	_begin()
+	hud.morning.set_active(false)
+	player.locked = true
+	var yaw := Terrain.COTTAGE_YAW
+	var start := _door_pt(0.15, ARRIVE_FAR)
+	_place("outdoors", start, yaw)
+	player.locked = true
+	hud.fade_in(0.9)
+	GameState.note("Press %s to go straight in." % Settings.binding_text("interact", Settings.KB))
+	if rig != null:
+		_arrive_glow = MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.94, 1.96)
+		_arrive_glow.mesh = q
+		var gm := StandardMaterial3D.new()
+		gm.albedo_color = Color.BLACK
+		gm.emission_enabled = true
+		gm.emission = Color(1.0, 0.78, 0.45)
+		gm.emission_energy_multiplier = 2.2
+		_arrive_glow.material_override = gm
+		_arrive_glow.position = Vector3(0, 1.33, 2.53)
+		island.cottage_door.get_parent().add_child(_arrive_glow)
+		var vm := Node3D.new()
+		vm.name = "ArrivalHands"
+		player.cam.add_child(vm)
+		_arrive_hand = HandRig.new(1.0)
+		_arrive_hand.pose_a = &"relaxed"
+		_arrive_hand.pose_b = &"grip_handle"
+		_arrive_hand.position = Vector3(0.34, -0.78, -0.26)
+		vm.add_child(_arrive_hand)
+	# 1. walk up the path to the door
+	var stand := _door_pt(0.15, 3.35)
+	var stride := [0.0, 0.0]
+	var ok_walk := await _arrive_step(8.0, func(k: float):
+		var pos := start.lerp(stand, ease(k, 0.6))
+		pos.y = Terrain.height(pos.x, pos.z) + 0.05
+		stride[0] += 0.07
+		stride[1] += 0.07
+		_arrive_view(pos, yaw, lerpf(-0.04, -0.45, smoothstep(0.65, 1.0, k)), stride[0])
+		if stride[1] >= 4.3 and k < 0.97:
+			stride[1] = 0.0
+			AudioDirector.play_footstep(Terrain.surface_at(pos.x, pos.z, pos.y), false, false))
+	if not ok_walk or rig == null:
+		await _finish_arrival()
+		return
+	# 2. reach for the latch
+	var hidden := Vector3(0.34, -0.78, -0.26)
+	var ok := await _arrive_step(0.9, func(k: float):
+		_arrive_view(stand, yaw, -0.45)
+		var target := player.cam.to_local(rig.grab.global_position) + Vector3(0.0, 0.02, 0.05)
+		_arrive_hand.position = hidden.lerp(target, k)
+		_arrive_hand.rotation = Vector3(0.4, -0.1, 0.0).lerp(Vector3(-0.55, 0.15, -0.15), k)
+		_arrive_hand.blend = k)
+	if not ok:
+		await _finish_arrival()
+		return
+	AudioDirector.play_sfx("click")
+	# 3. pull the door open and step back
+	var back := _door_pt(0.55, 4.1)
+	ok = await _arrive_step(2.2, func(k: float):
+		rig.angle = lerpf(0.0, -1.7, k)
+		_arrive_view(stand.lerp(back, smoothstep(0.1, 1.0, k)), yaw, lerpf(-0.45, -0.2, k))
+		var grip := 1.0 - smoothstep(0.55, 0.8, k)
+		var target := player.cam.to_local(rig.grab.global_position) + Vector3(0.0, 0.02, 0.05)
+		_arrive_hand.position = hidden.lerp(target, grip)
+		_arrive_hand.blend = grip)
+	if not ok:
+		await _finish_arrival()
+		return
+	AudioDirector.play_sfx("clunk")
+	# 4. walk in
+	var inside := _door_pt(0.05, 2.85)
+	await _arrive_step(1.6, func(k: float):
+		_arrive_view(back.lerp(inside, k), yaw, lerpf(-0.2, 0.0, k), stride[0] + k * 6.0))
+	await _finish_arrival()
+
+## Fade through black into the cottage and start Day 1 as it always has.
+func _finish_arrival() -> void:
+	var quick := _arrive_skip
+	hud.fade_out(0.3 if quick else 0.45)
+	await get_tree().create_timer(0.35 if quick else 0.5).timeout
+	if _arrive_hand != null:
+		_arrive_hand.get_parent().queue_free()
+		_arrive_hand = null
+	if _arrive_glow != null:
+		_arrive_glow.queue_free()
+		_arrive_glow = null
+	if _arrive_door != null:
+		_arrive_door.angle = 0.0
+	player.cam.position.y = Player.EYE
+	_place("cottage", interiors.spawn["cottage"], 0.0)
+	_arriving = false
+	_busy = false
+	ReactiveDirector.enabled = true
+	player.locked = false
+	hud.morning.set_active(true)
+	hud.fade_in(0.6)
+	_autosave()
+	hud.show_card("Day 1", _day_subtitle(), 3.5)
 
 # --- locations ----------------------------------------------------------
 
@@ -552,7 +718,7 @@ func _process(delta: float) -> void:
 				tender.visible = false
 				_update_title_backdrop(delta)
 		return
-	GameClock.paused = location != "outdoors" or ending_kind != ""
+	GameClock.paused = location != "outdoors" or ending_kind != "" or _arriving
 	if location == "outdoors":
 		var pp := player.global_position
 		GameState.zone = Terrain.zone_at(pp.x, pp.z, pp.y)
@@ -612,6 +778,10 @@ func _return_to_title() -> void:
 	get_tree().reload_current_scene()
 
 func _input(event: InputEvent) -> void:
+	if _arriving and (event.is_action_pressed("interact") or event.is_action_pressed("radio_dismiss")):
+		_arrive_skip = true
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.pressed and started and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not hud.modal_open and not menus.is_open():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -621,7 +791,7 @@ func _on_swept() -> void:
 		return
 	_sweeping = true
 	player.locked = true
-	hud.fade_out(0.7)
+	hud.fade_out(0.7, "The tide caught you\n\nFreezing swells drove you back to the pier.")
 	await get_tree().create_timer(2.2).timeout
 	player.teleport(island.spawn_point, 0.0)
 	GameClock.advance(45.0)
