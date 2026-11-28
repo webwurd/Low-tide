@@ -2,7 +2,7 @@
 # Rebuild every generated asset (textures, materials, meshes, scenes, looks).
 #   tools/build_assets.sh            # everything
 #   tools/build_assets.sh assets     # skip texture painting (fast iteration)
-#   tools/build_assets.sh hands      # materials + first-person hands only
+#   tools/build_assets.sh hands      # materials + first-person hands and the clipboard only
 # Output under assets/, scenes/ and art/looks/ is committed. Hand-made art can
 # replace any generated model: drop assets/models/<name>.glb next to <name>.res.
 set -euo pipefail

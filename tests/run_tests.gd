@@ -2022,6 +2022,9 @@ func _run() -> void:
 	print("== first-person hand (skeleton, poses, mirroring)")
 	HandTests.run(self)
 
+	print("== morning checklist clipboard")
+	ClipboardTests.run(self)
+
 	print("== model library (tools/fetch_models)")
 	ModelLibraryTests.run(self)
 

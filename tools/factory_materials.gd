@@ -70,6 +70,9 @@ static func build_all() -> void:
 	P["oilskin"] = ["c08a2c", "fabric", 1.6, {"roughness": 0.6, "detail_strength": 0.22, "normal_strength": 0.25, "specular": 0.4, "spec_strength": 0.3, "wet_response": 1.0, "macro_strength": 0.3, "macro_tint": Color("ffe0a0")}]
 	P["wool_knit"] = ["3c4352", "fabric", 14.0, {"roughness": 0.98, "detail_strength": 0.7, "normal_strength": 1.1, "specular": 0.2, "wrap": 0.65}]
 	P["wool_glove"] = ["5d5446", "fabric", 16.0, {"roughness": 0.98, "detail_strength": 0.7, "normal_strength": 1.0, "specular": 0.2, "wrap": 0.65, "macro_strength": 0.3}]
+	# Morning checklist clipboard (tools/clipboard_assets.gd).
+	P["hardboard"] = ["6e4e34", "wood", 2.2, {"roughness": 0.78, "detail_strength": 0.35, "normal_strength": 0.25, "macro_strength": 0.3}]
+	P["nickel"] = ["b9bcbc", "rust", 2.0, {"roughness": 0.3, "metallic": 0.85, "detail_strength": 0.15, "specular": 0.6, "normal_strength": 0.15}]
 	for name in P:
 		var d: Array = P[name]
 		_painterly(name, Color(d[0]), d[1], d[2], d[3])
@@ -85,6 +88,7 @@ static func build_all() -> void:
 	_paper("paper_tide", TEX + "tide_table_paper.png")
 	_paper("paper_log", TEX + "logbook_page.png")
 	_paper("paper_chart", TEX + "chart.png")
+	_paper_blank("paper_clipboard", Color("efe8d6"))
 	print("  materials done")
 
 static func _painterly(name: String, albedo: Color, tex: String, scale: float, extra: Dictionary) -> void:
@@ -140,6 +144,15 @@ static func _paper(name: String, tex: String) -> void:
 	m.roughness = 0.92
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_save(m, name)
+
+## The clipboard's top sheet: plain paper until the game draws the morning
+## list onto it (set albedo_texture to a ViewportTexture, or override slot 0).
+static func _paper_blank(name: String, c: Color) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.92
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_save(m, name)
 
 static func _save(m: Material, name: String) -> void:

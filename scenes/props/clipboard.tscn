@@ -1,0 +1,30 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/clipboard.res" id="1_1bqdi"]
+[ext_resource type="ArrayMesh" path="res://assets/models/clipboard_paper.res" id="2_84cck"]
+[ext_resource type="ArrayMesh" path="res://assets/models/clipboard_pen.res" id="3_flhxp"]
+[ext_resource type="ArrayMesh" path="res://assets/models/clipboard_loop.res" id="4_0gaho"]
+
+[node name="Clipboard" type="Node3D"]
+
+[node name="Board" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1_1bqdi")
+
+[node name="Paper" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2_84cck")
+
+[node name="Pen" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3_flhxp")
+
+[node name="HangLoop" type="MeshInstance3D" parent="."]
+visible = false
+mesh = ExtResource("4_0gaho")
+
+[node name="GripPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.099, -0.165, -0.0325)
+
+[node name="GripPointRight" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.099, -0.165, -0.0325)
+
+[node name="HangPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.205, 0.007)
