@@ -2022,6 +2022,9 @@ func _run() -> void:
 	print("== first-person hand (skeleton, poses, mirroring)")
 	HandTests.run(self)
 
+	print("== morning checklist clipboard")
+	ClipboardTests.run(self)
+
 	print("\n%d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 

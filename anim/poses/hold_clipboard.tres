@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="HandPose" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://anim/hand_pose.gd" id="1_pose"]
+
+[resource]
+script = ExtResource("1_pose")
+joints = {
+"index_1": Vector3(22, 2, 0),
+"index_2": Vector3(-3, 0, 0),
+"index_3": Vector3(4, 0, 0),
+"little_1": Vector3(8, -8, 0),
+"little_2": Vector3(10, 0, 0),
+"little_3": Vector3(6, 0, 0),
+"middle_1": Vector3(6, 0, 0),
+"middle_2": Vector3(13, 0, 0),
+"middle_3": Vector3(4, 0, 0),
+"palm_ulnar": Vector3(0, 0, 2),
+"ring_1": Vector3(7, -4, 0),
+"ring_2": Vector3(11, 0, 0),
+"ring_3": Vector3(5, 0, 0),
+"thumb_1": Vector3(48.5, 28, 48),
+"thumb_2": Vector3(38, 0, 5.5),
+"thumb_3": Vector3(51.5, 0, 1)
+}
+notes = "Left hand under a clipboard: fingers flat under the board, its edge in the thumb web, the thumb over the front face. Use with ClipboardProp.hold_in()."
