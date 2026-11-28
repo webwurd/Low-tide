@@ -15,7 +15,7 @@ class_name HandPose extends Resource
 const DIR := "res://anim/poses/"
 ## Every pose the rig ships with (anim/poses/<name>.tres).
 const NAMES: Array[StringName] = [&"open", &"relaxed", &"fist", &"grip_handle", &"pinch", &"press",
-	&"press_thumb", &"cup", &"push_open_palm", &"two_hand_binoculars", &"point"]
+	&"press_thumb", &"cup", &"push_open_palm", &"two_hand_binoculars", &"point", &"hold_clipboard"]
 
 @export var joints: Dictionary = {}
 @export_multiline var notes := ""
