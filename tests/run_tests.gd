@@ -2025,6 +2025,9 @@ func _run() -> void:
 	print("== morning checklist clipboard")
 	ClipboardTests.run(self)
 
+	print("== model library (tools/fetch_models)")
+	ModelLibraryTests.run(self)
+
 	print("\n%d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
