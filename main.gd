@@ -114,6 +114,14 @@ func new_game() -> void:
 	_begin()
 	_autosave()
 	hud.show_card("Day 1", _day_subtitle(), 3.5)
+	if not autostart:
+		_say_opening_line()
+
+## After the Day 1 card, say plainly what the morning is for.
+func _say_opening_line() -> void:
+	await get_tree().create_timer(4.4).timeout
+	if started and GameClock.day == 1 and DayDirector.phase == DayDirector.Phase.MORNING and DayDirector.rituals.is_empty():
+		GameState.note(DayDirector.opening_line())
 
 func continue_game() -> void:
 	TapePlayer.cancel()
@@ -136,6 +144,7 @@ func _day_subtitle() -> String:
 func _begin() -> void:
 	_set_title_mode(false)
 	started = true
+	hud.morning.set_active(true)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.refresh_log()
 
@@ -180,14 +189,22 @@ func _wire_interactables() -> void:
 	# cottage
 	i["door_cottage_out"].title_fn = func():
 		if DayDirector.phase == DayDirector.Phase.MORNING and not DayDirector.morning_complete():
-			return "Step outside  (morning: %d/5)" % DayDirector.ritual_count()
+			return "Step outside  (finish your morning list first)"
 		return "Step outside"
 	i["door_cottage_out"].used.connect(_on_cottage_exit)
+	for rid in ["stove", "barometer", "tide_table"]:
+		var base_title: String = i[rid].title
+		i[rid].title_fn = func():
+			return base_title + ("  (done)" if DayDirector.rituals.has(rid) and DayDirector.phase == DayDirector.Phase.MORNING else "")
 	i["stove"].used.connect(_on_stove)
 	i["barometer"].used.connect(_on_barometer)
 	i["tide_table"].used.connect(_on_tide_table)
 	i["radio_desk"].title_fn = func():
-		return "Evening call with Clara" if DayDirector.phase == DayDirector.Phase.EVENING else "Radio check-in with Clara"
+		if DayDirector.phase == DayDirector.Phase.EVENING:
+			return "Evening call with Clara"
+		if DayDirector.phase == DayDirector.Phase.MORNING and not DayDirector.rituals.has("checkin") and not DayDirector.can_check_in():
+			return "Radio Clara  (after the rest of the list)"
+		return "Radio check-in with Clara"
 	i["radio_desk"].used.connect(_on_radio_desk)
 	i["log_desk"].used.connect(_on_log_desk)
 	i["chair_cottage"].used.connect(_wait_hour)
@@ -199,6 +216,9 @@ func _wire_interactables() -> void:
 		return ("Play: " if not TapePlayer.is_heard(id) else "Replay: ") + Items.title(id)
 	i["cassette_player"].used.connect(_on_cassette)
 	# tower
+	var weights_title: String = i["weights"].title
+	i["weights"].title_fn = func():
+		return weights_title + ("  (done)" if DayDirector.weights_wound else "")
 	i["weights"].used.connect(_on_weights)
 	i["stairs_up"].used.connect(func(): travel("tower_top", interiors.spawn["tower_top"], 0.0))
 	i["door_tower_out"].used.connect(func(): travel("outdoors", island.tower_exit(), 0.0))
@@ -208,7 +228,7 @@ func _wire_interactables() -> void:
 
 func _on_cottage_exit() -> void:
 	if DayDirector.phase == DayDirector.Phase.MORNING and not DayDirector.morning_complete():
-		GameState.note("Morning first: stove, glass, tide table, the weights, then Clara.")
+		GameState.note("Not yet. %s" % DayDirector.still_to_do())
 		return
 	DayDirector.step_outside()
 	travel("outdoors", island.cottage_exit(), Terrain.COTTAGE_YAW + PI)
@@ -251,7 +271,7 @@ func _on_radio_desk() -> void:
 		if D.rituals.has("checkin"):
 			GameState.note("Already checked in this morning.")
 		elif not D.can_check_in():
-			GameState.note("Clara can wait a minute. Stove, glass, tide table, weights first.")
+			GameState.note("Clara can wait a minute. %s" % DayDirector.still_to_do(DayDirector.FIRST_FOUR))
 		else:
 			D.complete_ritual("checkin")
 			RadioSystem.play(Conversations.get_conv(D.data().morning_conv))
