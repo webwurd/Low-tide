@@ -37,6 +37,10 @@ var _title_live := false
 var _title_peek_t := 99.0
 var location := "cottage"          # outdoors | cottage | tower_base | tower_top
 var started := false
+## True from the end of the prologue until the game starts (or the player backs out of
+## the setup pages): the last crossing frame stays behind the tutorial instead of
+## flipping to the dusk title drift.
+var intro_hold := false
 var _busy := false
 var _sweeping := false
 var _elapsed := 0.0
@@ -69,6 +73,8 @@ func _ready() -> void:
 	hud.player = player
 	add_child(hud)
 	hud.new_game_pressed.connect(new_game)
+	hud.prologue.finished.connect(func(): intro_hold = true)
+	hud.tutorial_cancelled.connect(func(): intro_hold = false)
 	hud.continue_pressed.connect(continue_game)
 	menus = Menus.new()
 	add_child(menus)
@@ -113,6 +119,7 @@ func new_game() -> void:
 	_place("cottage", interiors.spawn["cottage"], 0.0)
 	_begin()
 	_autosave()
+	hud.curtain(false, 0.9)          # up from the black the tutorial faded to
 	hud.show_card("Day 1", _day_subtitle(), 3.5)
 
 func continue_game() -> void:
@@ -134,6 +141,7 @@ func _day_subtitle() -> String:
 	return "%s, %s" % [dd.title, dd.weather.to_lower()]
 
 func _begin() -> void:
+	intro_hold = false
 	_set_title_mode(false)
 	started = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -526,7 +534,7 @@ func _process(delta: float) -> void:
 		AudioDirector.stove_lit = false
 		AudioDirector.set_radio_static(false)
 		if title_cam.current:
-			if hud.prologue.visible:
+			if hud.prologue.visible or intro_hold:
 				_update_prologue(delta)
 			else:
 				tender.visible = false
