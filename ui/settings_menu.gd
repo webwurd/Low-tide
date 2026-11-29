@@ -198,7 +198,7 @@ func _build_controls() -> void:
 	Settings.controllers_changed.connect(_refresh_pad_label)
 	_check(p, "invert_y", "Invert look Y")
 	_check(p, "toggle_binoculars", "Binoculars: toggle, not hold")
-	_check(p, "toggle_watch", "Pocket watch: toggle, not hold")
+	_check(p, "toggle_watch", "Pocket watch and morning list: toggle, not hold")
 	_check(p, "toggle_hold", "Hold-to-use: tap once instead")
 	_heading(p, "Bindings")
 	var head := HBoxContainer.new()
@@ -235,6 +235,7 @@ func _build_access() -> void:
 	_check(p, "assist_mode", "Assist readout always on")
 	_check(p, "reduce_motion", "Reduce motion (fades, slides, head-bob)")
 	_option(p, "highlight_mode", "Highlight interactables", ["Nearby dimly, focused brightly", "Focused item only", "Off"])
+	_option(p, "morning_list_style", "Morning list", ["Clipboard", "On-screen slip", "Off"])
 	_slider(p, "ui_scale", "Interface size")
 	_slider(p, "subtitle_scale", "Subtitle / radio text size")
 

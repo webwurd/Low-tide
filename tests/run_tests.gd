@@ -1530,6 +1530,7 @@ func _run() -> void:
 
 	# the slip of paper in the corner
 	var slip = main.hud.morning
+	cfg.set_v("morning_list_style", 1)          # these checks are about the on-screen slip
 	slip.set_active(true)
 	await _frames(3)
 	ok(slip.should_show() and slip._rows.size() == 5, "the morning list is up in the morning, with five jobs")
@@ -1644,6 +1645,95 @@ func _run() -> void:
 	ib.free()
 	cfg.reset_defaults(["highlight_mode"])
 	ok(cfg.v("highlight_mode") == 0, "the highlight setting defaults to nearby dimly, focused brightly")
+
+	cfg.reset_defaults(["morning_list_style"])
+
+	print("== the morning list as a clipboard")
+	var cv = main.checklist
+	var csheet = cv.sheet
+	state.reset()
+	director.begin_day(1)
+	main.hud.morning.set_active(true)
+	cv._hold = 0.0
+	cv._delay = 0.0
+	cv.raise = 0.0
+	cfg.reset_defaults(["morning_list_style", "toggle_watch", "reduce_motion"])
+	await _frames(4)
+	ok(InputMap.has_action("checklist") and cfg.binding_text("checklist", "kb").contains("C"), "the morning list has its own key (C) and is rebindable")
+	ok(csheet.as_text() == main.hud.morning.as_text(), "the clipboard's page lists the same jobs, in the same words, as the slip")
+	var held_paper = ClipboardProp.paper(cv.clip)
+	var hung_node = main.interiors.get_child(0).get_node("MorningListHung")
+	var hung_paper = ClipboardProp.paper(hung_node)
+	var tex = cv.viewport.get_texture()
+	ok(held_paper.get_surface_override_material(0).albedo_texture == tex and hung_paper.get_surface_override_material(0).albedo_texture == tex, "the held and the hung clipboard show the same live page")
+	ok(csheet.get_child(1).position.y >= csheet.size.y * 0.17, "the writing starts below the clip and pen (v >= 0.17)")
+	var bad := []
+	for c in csheet.find_children("*", "Label", true, false):
+		if c.get_theme_font_size("font_size") < 14:
+			bad.append("small: " + c.text)
+		if _shouty(c.text):
+			bad.append("loud: " + c.text)
+	ok(bad.is_empty(), "the page's text is at least 14 px and never all-caps %s" % [bad])
+	ok(not cv.visible and cv.raise == 0.0, "the clipboard starts lowered")
+	cv.pop(1.2, 0.0)
+	await create_timer(0.8).timeout
+	ok(cv.raise > 0.99 and cv.visible, "popping it raises the clipboard into view")
+	await create_timer(1.3).timeout
+	ok(cv.raise == 0.0 and not cv.visible, "...and it lowers again after its time")
+	director.complete_ritual("stove")
+	ok(cv._hold > 3.0, "finishing a job brings it up so the tick can be seen")
+	cv._hold = 0.0
+	cv._delay = 0.0
+	await create_timer(0.9).timeout
+	_send_action("checklist", true)
+	await create_timer(0.8).timeout
+	ok(cv.raise > 0.99, "holding the key reads the list")
+	_send_action("checklist", false)
+	await create_timer(0.8).timeout
+	ok(cv.raise == 0.0, "...and letting go lowers it")
+	cfg.set_v("toggle_watch", true)
+	_send_action("checklist", true)
+	await _frames(2)
+	_send_action("checklist", false)
+	await create_timer(0.8).timeout
+	ok(cv.raise > 0.99, "in toggle mode a tap raises it and leaves it up")
+	_send_action("checklist", true)
+	await _frames(2)
+	_send_action("checklist", false)
+	await create_timer(0.8).timeout
+	ok(cv.raise == 0.0, "...and a second tap puts it away")
+	cfg.reset_defaults(["toggle_watch"])
+	cv.pop(30.0, 0.0)
+	await create_timer(0.8).timeout
+	cfg.set_v("morning_list_style", 1)
+	await create_timer(0.8).timeout
+	ok(cv.raise == 0.0 and not cv.allowed() and main.hud.morning.should_show(), "choosing the on-screen slip puts the clipboard away and shows the slip")
+	cfg.set_v("morning_list_style", 2)
+	await create_timer(0.3).timeout
+	ok(not cv.allowed() and not main.hud.morning.should_show(), "'Off' shows neither")
+	cfg.set_v("morning_list_style", 0)
+	await create_timer(0.8).timeout
+	ok(cv.allowed() and cv.raise > 0.99 and not main.hud.morning.should_show(), "the clipboard is the default; the slip stays away")
+	director.step_outside()
+	await create_timer(0.8).timeout
+	ok(cv.raise == 0.0 and not cv.allowed(), "stepping outside ends the morning and puts the clipboard away")
+	director.begin_day(1)
+	cv._hold = 0.0
+	cv.raise = 0.0
+	cfg.set_v("reduce_motion", true)
+	cv.pop(5.0, 0.0)
+	await create_timer(0.3).timeout
+	ok(cv.raise > 0.99, "with reduce motion it appears almost at once")
+	cfg.reset_defaults(["reduce_motion"])
+	cv._hold = 0.0
+	var read_it = main.interiors.its["checklist"]
+	ok(read_it.get_title() == "Read the morning list" and read_it.is_available(), "the clipboard on the wall can be read")
+	read_it.used.emit()
+	ok(cv._hold >= 6.0, "reading it raises the one in hand")
+	cv._hold = 0.0
+	cv.raise = 0.0
+	state.reset()
+	director.begin_day(1)
 
 	print("-- typography: standard capitalisation")
 	var shouty: Array = []
