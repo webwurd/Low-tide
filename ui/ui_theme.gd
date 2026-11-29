@@ -383,3 +383,16 @@ static func appear(node: Control, dur := MOTION_MED, rise := 0.0) -> void:
 		var y := node.position.y
 		node.position.y = y + rise
 		tw.parallel().tween_property(node, "position:y", y, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+# --- Legibility (intro pass) -------------------------------------------------
+
+## WCAG relative luminance of a colour (0 black .. 1 white).
+static func relative_luminance(c: Color) -> float:
+	var l := func(v: float) -> float: return v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4)
+	return 0.2126 * l.call(c.r) + 0.7152 * l.call(c.g) + 0.0722 * l.call(c.b)
+
+## WCAG contrast ratio between two colours, 1 (equal) to 21 (black on white).
+static func contrast_ratio(a: Color, b: Color) -> float:
+	var la := relative_luminance(a)
+	var lb := relative_luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
