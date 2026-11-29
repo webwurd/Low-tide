@@ -1,0 +1,17 @@
+{
+  "models": [
+    {
+      "name": "crate",
+      "enabled": false,
+      "source": "https://opengameart.org/sites/default/files/crate_model_0.zip",
+      "file": "crate_model.obj",
+      "page": "https://opengameart.org/content/crate",
+      "licence": "CC0",
+      "author": "JamesWhite",
+      "sha256": "183efb68574bc8b0339b07ebc8b8c0b5506cf987101d0415ffc90d1d7a386f04",
+      "fit": "generated",
+      "restyle": "wood_dark",
+      "notes": "Worked example (docs/model_library.md). Disabled so the factory crate stays; set enabled to true and run tools/fetch_models.sh to try it."
+    }
+  ]
+}

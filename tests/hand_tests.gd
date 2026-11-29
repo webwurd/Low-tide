@@ -19,6 +19,7 @@ const EXPECT := {
 	"push_open_palm": {"palm": [-60, -20], "index_2": [-10, 8]},
 	"two_hand_binoculars": {"index_2": [25, 60], "middle_2": [40, 80]},
 	"point": {"index_1": [-10, 15], "index_2": [-10, 15], "middle_2": [85, 115], "ring_2": [85, 115]},
+	"hold_clipboard": {"index_2": [-5, 25], "thumb_1": [10, 70]},
 }
 
 static func run(t) -> void:

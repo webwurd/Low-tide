@@ -67,3 +67,26 @@ The prototype's box hands are replaced by a skinned model from the asset factory
   - left and right mirror each other in every pose
   - curl and thumb compatibility, and the pinch contact
 - **Contact sheet:** `tests/hand_sheet.gd` renders every pose on both hands, in the cottage (game lighting) or a quick studio stage. Its output is `docs/animation/hand_poses.jpg`.
+
+## Morning checklist clipboard (`ClipboardProp`)
+Built in code (`tools/clipboard_assets.gd`, rebuilt by `tools/build_assets.sh hands`), because no usable CC0 clipboard was found on OpenGameArt or GitHub raw. About 1k triangles held, plus the hook. The materials are painterly hardboard and nickel, with the existing `linen`, `rope`, `iron`, `brass` and `enamel_blue`.
+
+- **Held:** `scenes/props/clipboard.tscn`, root `Clipboard`. Clipboard space: the board is in the XY plane, the paper faces +Z, the clip is at the top (+Y), and the origin is the centre of the board's front face.
+
+  | Node | What |
+  |---|---|
+  | `Board` | Hardboard, nickel spring clip, the sheets underneath |
+  | `Paper` | The top sheet: **one surface, material slot 0** (`assets/materials/paper_clipboard.tres`, a plain `StandardMaterial3D`). A4, 21 x 29.7 cm before the viewmodel's 1.5x. UV 0..1, with u left to right and v top to bottom. The clip and pen cover the top `ClipboardAssets.PAPER_CLIP_V` (17 %) of v. |
+  | `Pen` | A blue ballpoint lying under the clip's lip; hide it or reparent it to the right hand for writing. |
+  | `HangLoop` | The twine loop it hangs by (hidden when held). |
+  | `GripPoint` / `GripPointRight` | The palm bone's frame in clipboard space, for a left or right hand. |
+  | `HangPoint` | The top of the loop. |
+- **Hung:** `scenes/props/clipboard_hung.tscn`. A cast-iron `Hook` sits on the wall plane z = 0 (room side +Z, origin at the hook's wall plate), with the `Clipboard` hanging from it by its loop, its bottom edge leaning on the wall. Place the scene root on the wall.
+- **Holding it:**
+  ```gdscript
+  var clip := ClipboardProp.make()
+  left_hand.set_pose(&"hold_clipboard")    # fingers flat under the board, thumb over its left edge
+  ClipboardProp.hold_in(left_hand, clip)    # BoneAttachment3D on "palm", GripPoint on the bone
+  var paper := ClipboardProp.paper(clip)    # e.g. paper.set_surface_override_material(0, m) with m.albedo_texture = viewport.get_texture()
+  ```
+  The board rests on the palm with its left edge in the thumb web, and sits forward of the wrist so it clears the cuff. `tests/clipboard_tests.gd` checks the hold with CPU skinning: no hand vertex inside the board, the thumb pad on the front face, the fingertips touching the back.

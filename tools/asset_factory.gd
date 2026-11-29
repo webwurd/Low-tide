@@ -14,6 +14,7 @@ static func build_all(tree: SceneTree) -> void:
 	VegetationAssets.build_all()
 	print("hands")
 	HandAssets.build_all()
+	ClipboardAssets.build_all()
 	print("interiors")
 	await InteriorAssets.build_all(tree)
 
