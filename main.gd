@@ -6,6 +6,7 @@ extends Node3D
 
 
 var autostart := false
+var checklist: ChecklistView            # the morning list as a clipboard in Arthur's hand
 var player: Player
 var island: Island
 var interiors: Interiors
@@ -82,6 +83,10 @@ func _ready() -> void:
 	menus.resumed.connect(_on_resumed)
 	menus.title_requested.connect(_return_to_title)
 	menus.quit_requested.connect(func(): get_tree().quit())
+	checklist = ChecklistView.new()
+	player.cam.add_child(checklist)
+	checklist.setup(hud.morning)
+	interiors.hang_checklist(checklist).used.connect(func(): checklist.pop(6.0, 0.0))
 	_wire_interactables()
 	RadioSystem.hidden.connect(_on_radio_hidden)
 	RadioSystem.line_shown.connect(func(_sp, _tx, _op): _on_radio_line_for_sting())

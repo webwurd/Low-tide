@@ -46,6 +46,31 @@ func build() -> void:
 			_window_lights.append(n)
 	_configure_pickups()
 
+## The morning list on its hook, on the cottage's front wall beside the door (the wall's
+## inner face is at z = 3.0, the room side is -Z; the oilskin coat hangs just to its +X side). Its paper shows `tex`, the same page
+## Arthur holds. Returns the "Read the morning list" interactable.
+const CHECKLIST_SPOT := Vector3(0.6, 1.62, 2.99)
+func hang_checklist(owner_view: ChecklistView) -> Interactable:
+	var room: Node3D = get_child(0)
+	var hung := ClipboardProp.make_hung()
+	hung.name = "MorningListHung"
+	room.add_child(hung)
+	hung.position = CHECKLIST_SPOT
+	hung.rotation.y = PI
+	owner_view.apply_texture(hung)
+	var it := Interactable.new()
+	it.id = "checklist"
+	it.title = "Read the morning list"
+	it.radius = 2.4
+	room.add_child(it)
+	it.position = CHECKLIST_SPOT + Vector3(0.0, 0.0, -0.4)
+	var paper := ClipboardProp.paper(hung)
+	if paper != null:
+		it.highlight_paths = [it.get_path_to(paper)]
+	it.visible_fn = func(): return DayDirector.phase == DayDirector.Phase.MORNING
+	its["checklist"] = it
+	return it
+
 ## M4-M6 story pickups: when each one can be found (the rules are code, so
 ## they live here rather than in the scenes; give_item is set in the scene).
 func _configure_pickups() -> void:

@@ -92,6 +92,7 @@ func _ready() -> void:
 	DayDirector.ritual_done.connect(func(_id): refresh(true))
 	DayDirector.day_started.connect(func(_d): refresh(false))
 	DayDirector.phase_changed.connect(func(_p): _sync_visibility())
+	Settings.changed.connect(func(key): if key == "morning_list_style": _sync_visibility())
 	modulate.a = 0.0
 	visible = false
 	refresh(false)
@@ -101,9 +102,10 @@ func set_active(on: bool) -> void:
 	if is_inside_tree():
 		refresh(false)
 
-## The list is on screen only in the morning, once the game has started.
+## The slip is on screen only in the morning, once the game has started, and only when the
+## player chose "On-screen slip" (the default is the clipboard, see ChecklistView).
 func should_show() -> bool:
-	return active and DayDirector.phase == DayDirector.Phase.MORNING
+	return active and DayDirector.phase == DayDirector.Phase.MORNING and int(Settings.v("morning_list_style")) == 1
 
 func _sync_visibility() -> void:
 	if should_show():

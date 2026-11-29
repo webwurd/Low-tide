@@ -33,6 +33,7 @@ const DEFAULTS := {
 	# accessibility
 	"assist_mode": false, "reduce_motion": false, "ui_scale": 1.0, "subtitle_scale": 1.0,
 	"highlight_mode": 0,       # interactables: 0 nearby dimly + focused brightly, 1 focused only, 2 off
+	"morning_list_style": 0,   # the morning list: 0 clipboard in hand and on the wall, 1 on-screen slip, 2 off
 }
 
 ## key -> [min, max] for numeric settings (values are clamped).
@@ -43,7 +44,7 @@ const RANGES := {
 	"vol_music": [0.0, 1.0], "radio_static": [0.0, 1.0], "music_score": [0, 2],
 	"brightness": [0.6, 1.6], "exposure": [0.6, 1.6], "night_assist": [0.0, 1.0], "fog_scale": [0.3, 1.5], "beam_scale": [0.4, 2.0],
 	"mouse_sens": [0.3, 3.0], "bino_sens": [0.3, 3.0], "pad_sens": [0.3, 3.0], "deadzone": [0.05, 0.5],
-	"gamepad_input": [0, 2], "highlight_mode": [0, 2],
+	"gamepad_input": [0, 2], "highlight_mode": [0, 2], "morning_list_style": [0, 2],
 	"ui_scale": [0.8, 1.5], "subtitle_scale": [0.8, 1.8],
 }
 
@@ -322,7 +323,7 @@ const ACTIONS := [
 	["move_forward", "Move forward", false], ["move_back", "Move back", false],
 	["move_left", "Move left", false], ["move_right", "Move right", false],
 	["sprint", "Brisk walk", true], ["interact", "Inspect / use", true], ["binoculars", "Binoculars", true],
-	["watch", "Pocket watch", true], ["logbook", "Journal", true], ["radio_1", "Radio reply 1", true],
+	["watch", "Pocket watch", true], ["checklist", "Morning list", true], ["logbook", "Journal", true], ["radio_1", "Radio reply 1", true],
 	["radio_2", "Radio reply 2", true], ["radio_dismiss", "Dismiss radio", true],
 	["toggle_assist", "Assist readout", true], ["pause", "Pause", true],
 ]
@@ -368,6 +369,7 @@ func _register_default_bindings() -> void:
 	_key("binoculars", KEY_B); _mouse("binoculars", MOUSE_BUTTON_RIGHT); _axis("binoculars", JOY_AXIS_TRIGGER_LEFT, 1.0)
 	_key("interact", KEY_E); _btn("interact", JOY_BUTTON_A)
 	_key("watch", KEY_Q); _btn("watch", JOY_BUTTON_LEFT_SHOULDER)
+	_key("checklist", KEY_C); _btn("checklist", JOY_BUTTON_RIGHT_SHOULDER)
 	_key("radio_1", KEY_1); _btn("radio_1", JOY_BUTTON_DPAD_LEFT)
 	_key("radio_2", KEY_2); _btn("radio_2", JOY_BUTTON_DPAD_RIGHT)
 	_key("radio_dismiss", KEY_X); _btn("radio_dismiss", JOY_BUTTON_B)
