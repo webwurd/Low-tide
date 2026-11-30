@@ -3,3 +3,4 @@ user://
 audio/preview/
 build/
 assets/library/.cache/
+__pycache__/
