@@ -159,7 +159,7 @@ func run() -> void:
 	ok(state.has_item("tape_2") and state.discovered.has("vault"), "June's cassette comes out of the vault")
 	_reset_radio(radio)
 	state.give_item("tape_1")
-	tapes.speed = 40.0
+	tapes.speed = 150.0
 	main._place("cottage", main.interiors.spawn["cottage"], 0.0)
 	await _frames(10)
 	await _use(main, "cassette_player")

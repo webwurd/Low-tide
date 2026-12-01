@@ -57,7 +57,7 @@ func run() -> void:
 		for l in Conv3.tape(tid).get("lines", []):
 			txt += String(l["text"]) + " "
 		ok(txt.contains(want[tid]), "%s transcript carries its story beat ('%s')" % [tid, want[tid]])
-	tapes.speed = 80.0
+	tapes.speed = 300.0
 	main._place("cottage", main.interiors.spawn["cottage"], 0.0)
 	state.reset()
 	for tid in ["tape_1", "tape_2", "tape_3", "tape_4", "tape_5", "tape_6"]:

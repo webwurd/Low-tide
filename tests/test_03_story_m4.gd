@@ -105,7 +105,7 @@ func run() -> void:
 	await _use(main, "cassette_player")
 	ok(not tapes.playing, "cassette player does nothing without a tape")
 	state.give_item("tape_1")
-	tapes.speed = 40.0
+	tapes.speed = 150.0
 	await _use(main, "cassette_player")
 	await _frames(3)
 	ok(tapes.playing, "cassette player starts the tape")
