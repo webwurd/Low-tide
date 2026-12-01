@@ -1,0 +1,67 @@
+class_name PropLoaderTests
+## Authored (Blender) GLB props: PropLoader re-skins their materials with the
+## painterly prop shader and the interaction highlight reaches the `_art` meshes.
+## Called from tests/run_tests.gd.
+
+static func run(t) -> void:
+	# Material carry-over from a glTF-style StandardMaterial3D.
+	var src := StandardMaterial3D.new()
+	src.albedo_color = Color(0.8, 0.6, 0.4)
+	src.metallic = 0.9
+	src.roughness = 0.3
+	src.emission_enabled = true
+	src.emission = Color(1.0, 0.7, 0.3)
+	src.emission_energy_multiplier = 2.5
+	var m = PropLoader.painterly_from(src) as ShaderMaterial
+	t.ok(m != null and m.shader.resource_path == "res://art/painterly_prop.gdshader", "GLB materials become painterly prop shader materials")
+	t.ok(m != null and is_equal_approx(m.get_shader_parameter("metallic"), 0.9) and is_equal_approx(m.get_shader_parameter("roughness"), 0.3), "metallic and roughness carry over")
+	t.ok(m != null and (m.get_shader_parameter("albedo") as Color).is_equal_approx(Color(0.8, 0.6, 0.4)), "albedo colour carries over")
+	t.ok(m != null and (m.get_shader_parameter("emission_color") as Color).is_equal_approx(Color(1.0, 0.7, 0.3)) and is_equal_approx(m.get_shader_parameter("emission_energy"), 2.5), "emission carries over (lit dials and lamps keep glowing)")
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	t.ok(PropLoader.painterly_from(glass) == glass, "transparent materials are left alone")
+
+	# The real barometer GLB, swapped in beside a generated mesh with a highlight path to it.
+	var room := Node3D.new()
+	var gen := MeshInstance3D.new()
+	gen.name = "Barometer"
+	gen.mesh = BoxMesh.new()
+	gen.set_meta("prop", "barometer")
+	room.add_child(gen)
+	var it: Node3D = load("res://world/interactable.gd").new()   # loaded at run time: it needs the GameState autoload
+	it.name = "It_barometer"
+	room.add_child(it)
+	var paths: Array[NodePath] = [it.get_path_to(gen)]
+	it.highlight_paths = paths
+	t.root.add_child(room)
+	PropLoader.apply_overrides(room)
+	var art := room.get_node_or_null("Barometer_art")
+	t.ok(art != null and not gen.visible, "the barometer GLB replaces the generated mesh")
+	if art == null:
+		room.queue_free()
+		return
+	var meshes := art.find_children("*", "MeshInstance3D", true, false)
+	var all_painterly := not meshes.is_empty()
+	for mi in meshes:
+		for s in (mi as MeshInstance3D).mesh.get_surface_count():
+			var mat := (mi as MeshInstance3D).get_active_material(s) as ShaderMaterial
+			all_painterly = all_painterly and mat != null and mat.shader.resource_path == "res://art/painterly_prop.gdshader"
+	t.ok(all_painterly, "every barometer surface is re-skinned painterly (%d meshes)" % meshes.size())
+	var dial := art.find_child("Dial", true, false) as MeshInstance3D
+	t.ok(dial != null and (dial.get_active_material(0) as ShaderMaterial).get_shader_parameter("albedo_tex") is Texture2D, "the printed dial texture is carried over")
+	t.ok(it.highlight_targets().size() >= meshes.size() + 1, "highlight targets include the generated mesh and every _art mesh")
+	it.set_highlight(1.0)
+	for i in 30:
+		it._process(0.1)
+	var lit := true
+	for mi in meshes:
+		lit = lit and float((mi as GeometryInstance3D).get_instance_shader_parameter("highlight")) > 0.4
+	t.ok(lit, "looking at the barometer lights every part of the GLB")
+	it.set_highlight(0.0)
+	for i in 30:
+		it._process(0.1)
+	var dark := true
+	for mi in meshes:
+		dark = dark and float((mi as GeometryInstance3D).get_instance_shader_parameter("highlight")) < 0.01
+	t.ok(dark, "and the glow fades out again")
+	room.queue_free()

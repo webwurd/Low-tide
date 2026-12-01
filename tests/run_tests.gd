@@ -2197,6 +2197,9 @@ func _run() -> void:
 	print("== morning checklist clipboard")
 	ClipboardTests.run(self)
 
+	print("== authored props (GLB re-skin and highlight)")
+	PropLoaderTests.run(self)
+
 	print("== model library (tools/fetch_models)")
 	ModelLibraryTests.run(self)
 
