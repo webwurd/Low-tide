@@ -69,3 +69,26 @@ static func run(t) -> void:
 		dark = dark and float((mi as GeometryInstance3D).get_instance_shader_parameter("highlight")) < 0.01
 	t.ok(dark, "and the glow fades out again")
 	room.queue_free()
+	_radio(t)
+
+## The Blender radio keeps its glowing dial and its separately turning parts.
+static func _radio(t) -> void:
+	var inst := (load("res://assets/models/radio.glb") as PackedScene).instantiate() as Node3D
+	t.root.add_child(inst)
+	PropLoader.reskin(inst)
+	var dial := inst.find_child("Dial", true, false) as MeshInstance3D
+	var mat := dial.get_active_material(0) as ShaderMaterial if dial else null
+	t.ok(mat != null and mat.get_shader_parameter("use_emission_tex") == true and float(mat.get_shader_parameter("emission_energy")) > 0.0, "the radio dial stays emissive after the re-skin")
+	var lamp := inst.find_child("PilotLamp", true, false) as MeshInstance3D
+	t.ok(lamp != null and float((lamp.get_active_material(0) as ShaderMaterial).get_shader_parameter("emission_energy")) > 0.0, "the pilot lamp glows")
+	var needle := inst.find_child("Needle", true, false) as Node3D
+	t.ok(needle != null and needle.position.distance_to(Vector3(-0.135, 0.195, 0.1635)) < 0.002, "the tuning needle pivots on the dial centre (its own node)")
+	t.ok(inst.find_child("KnobTune", true, false) != null and inst.find_child("Handset", true, false) != null, "knobs and handset are separate nodes")
+	var box := AABB()
+	var first := true
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	t.ok(box.position.y > -0.01 and absf(box.size.x - 0.67) < 0.05 and box.size.y < 0.45, "the radio sits on its base and keeps the factory footprint (%s)" % [box.size])
+	inst.queue_free()

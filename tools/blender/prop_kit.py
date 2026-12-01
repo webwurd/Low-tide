@@ -55,14 +55,47 @@ def save_wood(path, size=512):
 
 # ---------------------------------------------------------------- materials and geometry
 
-def mat_image(name, path, rough=0.7, metal=0.0):
+def mat_image(name, path, rough=0.7, metal=0.0, emit_path=None, emit_strength=1.0):
+    """Image-textured material. emit_path: a second image that glows (a lit dial); same UVs."""
     m = bpy.data.materials.new(name); m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
     t = m.node_tree.nodes.new("ShaderNodeTexImage")
     t.image = bpy.data.images.load(path); t.image.pack()
     m.node_tree.links.new(t.outputs["Color"], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
+    if emit_path:
+        e = m.node_tree.nodes.new("ShaderNodeTexImage")
+        e.image = bpy.data.images.load(emit_path); e.image.pack()
+        m.node_tree.links.new(e.outputs["Color"], b.inputs["Emission Color"])
+        b.inputs["Emission Strength"].default_value = emit_strength
     return m
+
+def mat_glow(name, rgb, strength=1.0, rough=0.5):
+    """Plain emissive material (a pilot lamp, a hot coal)."""
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*rgb, 1.0)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Emission Color"].default_value = (*rgb, 1.0)
+    b.inputs["Emission Strength"].default_value = strength
+    return m
+
+def tube(bm, pts, r, seg=5):
+    """Round tube of radius r along a polyline of points (coiled cords, handles, wire)."""
+    from mathutils import Vector
+    pts = [Vector(p) for p in pts]
+    rings = []
+    for i, p in enumerate(pts):
+        a = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]
+        a.normalize()
+        ref = Vector((0, 1, 0)) if abs(a.y) < 0.9 else Vector((1, 0, 0))
+        u = a.cross(ref).normalized(); v = a.cross(u).normalized()
+        rings.append([bm.verts.new(p + (u * math.cos(2 * math.pi * k / seg) + v * math.sin(2 * math.pi * k / seg)) * r)
+                      for k in range(seg)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(seg):
+            bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
 
 def mat_plain(name, rgb, rough, metal):
     m = bpy.data.materials.new(name); m.use_nodes = True
@@ -139,12 +172,17 @@ def uv_planar(bm, half_w, half_h, cx=0.0, cy=0.0):
             p = l.vert.co
             l[uv].uv = ((p.x - cx) / (2 * half_w) + 0.5, (p.y - cy) / (2 * half_h) + 0.5)
 
-def finish(name, bm, material, bevel=0.0, parent=None):
+def finish(name, bm, material, bevel=0.0, parent=None, pivot=None, smooth=None):
+    """pivot: glTF-space point that becomes the object origin (needles, knobs, handsets turn about it)."""
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name)
+    if pivot is not None:
+        bmesh.ops.translate(bm, verts=bm.verts, vec=(-pivot[0], -pivot[1], -pivot[2]))
     bm.transform(GL2BL)
     bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new(name, me)
+    if pivot is not None:
+        ob.location = GL2BL.to_3x3() @ Vector(pivot)
     bpy.context.scene.collection.objects.link(ob)
     me.materials.append(material)
     if bevel:
@@ -152,7 +190,8 @@ def finish(name, bm, material, bevel=0.0, parent=None):
         m.angle_limit = math.radians(35)
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.modifier_apply(modifier="bevel")
-    smooth = bool(bevel) or name in ("Case", "Bezel", "Hub", "Finial")
+    if smooth is None:
+        smooth = bool(bevel) or name in ("Case", "Bezel", "Hub", "Finial")
     for p in me.polygons:
         p.use_smooth = smooth
     return ob
