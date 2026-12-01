@@ -121,6 +121,19 @@ def mat_glow(name, rgb, strength=1.0, rough=0.5):
     b.inputs["Emission Strength"].default_value = strength
     return m
 
+def mat_glass(name, rgb=(0.8, 0.85, 0.9), alpha=0.22, rough=0.05):
+    """Clear glass (lamp chimneys, windows). Alpha-blended, so PropLoader leaves it as authored."""
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*rgb, 1.0)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Alpha"].default_value = alpha
+    if hasattr(m, "surface_render_method"):
+        m.surface_render_method = "BLENDED"
+    else:
+        m.blend_method = "BLEND"
+    return m
+
 def tube(bm, pts, r, seg=5):
     """Round tube of radius r along a polyline of points (coiled cords, handles, wire)."""
     from mathutils import Vector
