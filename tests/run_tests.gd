@@ -1591,8 +1591,11 @@ func _run() -> void:
 	root.add_child(mw)
 	await _frames(6)
 	mw.hud.show_title(false)
+	mw.hud.curtain(true, 0.0)       # as left by the tutorial's fade to black
+	await _frames(2)
 	mw.new_game()
 	await _frames(20)
+	ok(mw.hud._curtain.modulate.a < 0.99 or not mw.hud._curtain.visible, "the walk-in lifts the black curtain the tutorial left")
 	ok(mw._arriving and mw.location == "outdoors", "a new game starts outdoors, on the island")
 	ok(mw.player.global_position.distance_to(mw._door_pt(0.15, 0.0)) > 12.0, "Arthur starts well down the path from the cottage door")
 	ok(mw.player.locked and wclock.paused and director.phase == 0 and director.rituals.is_empty(), "he is locked, the clock paused and the morning phase untouched while he walks in")
