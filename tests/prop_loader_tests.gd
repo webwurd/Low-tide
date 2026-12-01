@@ -127,6 +127,7 @@ const ADOPTED := {
 	"cassette_player": [Vector3(0.6, 0.25, 0.25), 0.0, ["Body", "Window", "Handle", "Key1", "Tape1"], ["RecordLamp"]],
 	"side_table": [Vector3(0.8, 0.85, 0.6), 0.0, ["Top", "Legs", "Frame"], []],
 	"curtain": [Vector3(0.7, 1.3, 0.1), -99.0, ["Cloth", "Rod"], []],
+	"oilskin": [Vector3(0.65, 0.95, 0.35), -99.0, ["Coat", "Peg"], []],
 	"rug": [Vector3(2.25, 0.05, 1.35), 0.0, ["Rug", "Fringe"], []],
 	"mug": [Vector3(0.14, 0.1, 0.1), 0.0, ["Mug", "Handle", "Coffee"], []],
 	"hand_lantern": [Vector3(0.25, 0.46, 0.22), 0.0, ["Body", "Globe", "Bail"], ["Flame"]],
