@@ -26,7 +26,7 @@
 
 **AI DRAFT (reference only)**
 
-> **CLARA:** Gannet Rock, this is Station Penobscot, radio check. Tide's dropping fast. If you want the outer stacks before noon, now's your window. Say something, Arthur, so I know the set works.
+> **CLARA:** Gannet Rock, this is Station Penobscot, radio check. Tide's dropping fast. If you want the outer stacks before noon, now's your window. Keep your binoculars handy out there, they'll save you a long walk. Say something, Arthur, so I know the set works.
 >
 > **ARTHUR option 1** (LOCKED effects: trust +1)
 > - Arthur says: Penobscot, Gannet Rock. Lamp's steady, weights wound. I've also located the coffee, which seemed the main thing.
