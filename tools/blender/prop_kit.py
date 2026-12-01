@@ -257,6 +257,58 @@ def soft_box(bm, cx, cy, cz, sx, sy, sz, cuts=4, round_r=0.04, lump=0.0, seed=0)
             v.co.y += lump * (math.sin(v.co.x * 9 + ph[0]) * math.sin(v.co.z * 7 + ph[1]) * 0.6 + math.sin(v.co.x * 17 + ph[2] + v.co.z * 5) * 0.25)
     bmesh.ops.translate(bm, verts=bm.verts, vec=(cx, cy, cz))
 
+BOOK_TITLES = ["Coast Pilot", "Light List", "Tides and Currents", "Bowditch", "Seamanship", "Knots and Splices", "Lloyd's Register",
+               "The Keeper's Manual", "Fog Signals", "Weather at Sea", "Marine Radio", "Maine Coast", "Log 1971", "Almanac"]
+BOOK_COLS = 16
+
+def save_book_atlas(path, font_path, w=1024, h=512):
+    """A row of 16 worn book spines (muted cloth and leather, gilt bands, vertical titles) for add_book."""
+    pal = [(0.30, 0.13, 0.11), (0.14, 0.22, 0.28), (0.24, 0.28, 0.16), (0.42, 0.32, 0.17), (0.17, 0.14, 0.13), (0.55, 0.50, 0.42),
+           (0.20, 0.16, 0.26), (0.12, 0.26, 0.22)]
+    cw = w // BOOK_COLS
+    img = Image.new("RGB", (w, h))
+    d = ImageDraw.Draw(img)
+    f = ImageFont.truetype(font_path, 34)
+    try: f.set_variation_by_axes([700])
+    except Exception: pass
+    n = fbm(1024, (3, 6, 12, 24, 64), [1, .6, .4, .3, .2])[:h, :w]
+    for i in range(BOOK_COLS):
+        c = pal[i % len(pal)]
+        base = np.array(c) * (0.85 + 0.2 * rng.random())
+        cell = np.ones((h, cw, 3), np.float32) * base
+        cell *= (0.84 + 0.22 * n[:, i * cw:(i + 1) * cw])[..., None]
+        im = Image.fromarray((np.clip(cell, 0, 1) * 255).astype(np.uint8))
+        dd = ImageDraw.Draw(im)
+        gold = (170, 140, 80) if sum(c) < 1.2 else (60, 50, 40)
+        for y in (30, 46, h - 46, h - 30):
+            dd.line([4, y, cw - 4, y], fill=gold, width=2)
+        title = BOOK_TITLES[i % len(BOOK_TITLES)]
+        layer = Image.new("RGBA", (h - 140, cw), (0, 0, 0, 0))
+        ImageDraw.Draw(layer).text(((h - 140) / 2, cw / 2), title, font=ImageFont.truetype(font_path, 30), fill=gold + (255,), anchor="mm")
+        layer = layer.rotate(-90, expand=True)
+        im.paste(layer, (0, 70), layer)
+        img.paste(im, (i * cw, 0))
+    img = img.filter(ImageFilter.GaussianBlur(0.4))
+    img.save(path)
+
+def add_book(bm, cx, y0, cz, w, h, d, col, lean=0.0, yaw=0.0):
+    """A book standing on y0 at (cx, cz), spine facing +Z (yaw turns it), leaning `lean` rad about Z.
+    The spine takes atlas column `col`; the other faces take that cell's plain cloth."""
+    cw = 1.0 / BOOK_COLS
+    res = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((w, h, d, 1.0)))
+    faces = {f for v in res["verts"] for f in v.link_faces}
+    uv = bm.loops.layers.uv.verify()
+    for f in faces:
+        n = f.normal
+        for l in f.loops:
+            p = l.vert.co
+            if n.z > 0.5:
+                l[uv].uv = ((col + p.x / w + 0.5) * cw, p.y / h + 0.5)
+            else:
+                l[uv].uv = ((col + 0.5) * cw, 0.97)
+    m = Matrix.Translation((cx, y0, cz)) @ Matrix.Rotation(yaw, 4, "Y") @ Matrix.Rotation(lean, 4, "Z") @ Matrix.Translation((0, h / 2, 0))
+    bmesh.ops.transform(bm, matrix=m, verts=res["verts"])
+
 def finish(name, bm, material, bevel=0.0, parent=None, pivot=None, smooth=None):
     """pivot: glTF-space point that becomes the object origin (needles, knobs, handsets turn about it)."""
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
