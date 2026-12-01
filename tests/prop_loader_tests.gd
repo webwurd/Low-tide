@@ -70,6 +70,7 @@ static func run(t) -> void:
 	t.ok(dark, "and the glow fades out again")
 	room.queue_free()
 	_radio(t)
+	_door(t)
 
 ## The Blender radio keeps its glowing dial and its separately turning parts.
 static func _radio(t) -> void:
@@ -91,4 +92,28 @@ static func _radio(t) -> void:
 		box = b if first else box.merge(b)
 		first = false
 	t.ok(box.position.y > -0.01 and absf(box.size.x - 0.67) < 0.05 and box.size.y < 0.45, "the radio sits on its base and keeps the factory footprint (%s)" % [box.size])
+	inst.queue_free()
+
+## The cottage door comes as hinged parts: Frame fixed, Leaf pivoting on the hinge edge, Knob on the Leaf.
+static func _door(t) -> void:
+	var inst := (load("res://assets/models/cottage_door.glb") as PackedScene).instantiate() as Node3D
+	t.root.add_child(inst)
+	PropLoader.reskin(inst)
+	var leaf := inst.find_child("Leaf", true, false) as Node3D
+	var knob := inst.find_child("Knob", true, false) as Node3D
+	var frame := inst.find_child("Frame", true, false) as Node3D
+	t.ok(leaf != null and knob != null and frame != null and knob.get_parent() == leaf and frame.get_parent() == inst, "door: Frame is fixed, Knob is a child of the Leaf")
+	if leaf == null or knob == null:
+		inst.queue_free()
+		return
+	t.ok(leaf.position.distance_to(Vector3(-0.5, 0.0, 2.58)) < 0.002, "door: the Leaf's origin is on the hinge edge (the walk-in rig's DOOR_HINGE)")
+	var closed: Vector3 = knob.global_position
+	t.ok(closed.distance_to(Vector3(0.36, 1.3, 2.627)) < 0.01, "door: the knob sits where the factory door's did (%s)" % [closed])
+	leaf.rotation.y = -PI / 2.0
+	var open: Vector3 = knob.global_position
+	t.ok(absf(open.x - -0.5) < 0.2 and open.z > closed.z + 0.5, "door: turning the Leaf about Y swings the knob out on its arc (%s)" % [open])
+	leaf.rotation.y = 0.0
+	var lm := leaf as MeshInstance3D
+	var lb: AABB = lm.global_transform * lm.get_aabb()   # the planks, not the iron or the knob
+	t.ok(absf(lb.size.x - 1.0) < 0.06 and absf(lb.size.y - 2.0) < 0.08 and absf(lb.position.y - 0.33) < 0.03, "door: the Leaf is the factory door's 1.0 x 2.0 m at y 0.33 (%s)" % [lb])
 	inst.queue_free()
