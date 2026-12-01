@@ -8,6 +8,7 @@ extends Node3D
 var autostart := false
 ## Tests and tools that want a new game to begin inside the cottage at once (no walk-in).
 var instant_start := false
+var checklist: ChecklistView            # the morning list as a clipboard in Arthur's hand
 var player: Player
 var island: Island
 var interiors: Interiors
@@ -39,6 +40,10 @@ var _title_live := false
 var _title_peek_t := 99.0
 var location := "cottage"          # outdoors | cottage | tower_base | tower_top
 var started := false
+## True from the end of the prologue until the game starts (or the player backs out of
+## the setup pages): the last crossing frame stays behind the tutorial instead of
+## flipping to the dusk title drift.
+var intro_hold := false
 var _busy := false
 var _sweeping := false
 var _elapsed := 0.0
@@ -71,6 +76,8 @@ func _ready() -> void:
 	hud.player = player
 	add_child(hud)
 	hud.new_game_pressed.connect(new_game)
+	hud.prologue.finished.connect(func(): intro_hold = true)
+	hud.tutorial_cancelled.connect(func(): intro_hold = false)
 	hud.continue_pressed.connect(continue_game)
 	menus = Menus.new()
 	add_child(menus)
@@ -78,6 +85,10 @@ func _ready() -> void:
 	menus.resumed.connect(_on_resumed)
 	menus.title_requested.connect(_return_to_title)
 	menus.quit_requested.connect(func(): get_tree().quit())
+	checklist = ChecklistView.new()
+	player.cam.add_child(checklist)
+	checklist.setup(hud.morning)
+	interiors.hang_checklist(checklist).used.connect(func(): checklist.pop(6.0, 0.0))
 	_wire_interactables()
 	RadioSystem.hidden.connect(_on_radio_hidden)
 	RadioSystem.line_shown.connect(func(_sp, _tx, _op): _on_radio_line_for_sting())
@@ -116,7 +127,10 @@ func new_game() -> void:
 		_place("cottage", interiors.spawn["cottage"], 0.0)
 		_begin()
 		_autosave()
+		hud.curtain(false, 0.9)      # up from the black the tutorial faded to (no-op otherwise)
 		hud.show_card("Day 1", _day_subtitle(), 3.5)
+		if not autostart:
+			_say_opening_line()
 		return
 	await _arrive_on_foot()
 	_say_opening_line()
@@ -146,6 +160,7 @@ func _day_subtitle() -> String:
 	return "%s, %s" % [dd.title, dd.weather.to_lower()]
 
 func _begin() -> void:
+	intro_hold = false
 	_set_title_mode(false)
 	started = true
 	hud.morning.set_active(true)
@@ -225,6 +240,7 @@ func _arrive_on_foot() -> void:
 	_place("outdoors", start, yaw)
 	player.locked = true
 	hud.fade_in(0.9)
+	hud.curtain(false, 0.9)          # up from the black the tutorial faded to (no-op otherwise)
 	GameState.note("Press %s to go straight in." % Settings.binding_text("interact", Settings.KB))
 	if rig != null:
 		_arrive_glow = MeshInstance3D.new()
@@ -712,7 +728,7 @@ func _process(delta: float) -> void:
 		AudioDirector.stove_lit = false
 		AudioDirector.set_radio_static(false)
 		if title_cam.current:
-			if hud.prologue.visible:
+			if hud.prologue.visible or intro_hold:
 				_update_prologue(delta)
 			else:
 				tender.visible = false

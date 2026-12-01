@@ -3,6 +3,7 @@ class_name HUD extends CanvasLayer
 ## Assist-mode readout, radio panel, fade/respawn card, title card.
 
 signal new_game_pressed
+signal tutorial_cancelled       # backed out of the setup pages to the title menu
 signal continue_pressed
 signal settings_requested
 
@@ -44,6 +45,7 @@ var _radio_text: Label
 var _radio_opts: HBoxContainer
 var _opt_buttons: Array[Button] = []
 var _fade: ColorRect
+var _curtain: ColorRect          # plain black, above the title/prologue/tutorial (no text, unlike _fade)
 var _fade_label: Label
 var _title: Control
 var _note: Label
@@ -354,6 +356,12 @@ func _build_fade() -> void:
 	_fade_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_full(_fade_label)
 	_fade.add_child(_fade_label)
+	_curtain = ColorRect.new()
+	_full(_curtain)
+	_curtain.color = Color(0.02, 0.03, 0.04)
+	_curtain.modulate.a = 0.0
+	_curtain.z_index = 9
+	add_child(_curtain)
 
 ## Title: a live view of Gannet Rock at dusk (Main drives the backdrop) with
 ## the menu column on the left (ui/title_screen.gd). New watch plays the
@@ -380,8 +388,22 @@ func _build_title() -> void:
 	prologue.finished.connect(_open_tutorial)
 
 func _start_prologue() -> void:
+	# The title fades out and the prologue lifts from black: no hard cut to the crossing.
+	var tw := UiTheme.fade_to(_title, 0.0, 0.35)
+	if tw == null:
+		_begin_prologue()
+	else:
+		tw.finished.connect(_begin_prologue)
+
+func _begin_prologue() -> void:
 	_title.visible = false
+	_title.modulate.a = 1.0
 	prologue.play()
+
+## Fades the black curtain in (to_black) or out. Returns the Tween, or null when
+## Reduce motion jumped straight to the end state.
+func curtain(to_black: bool, duration := 0.5) -> Tween:
+	return UiTheme.fade_to(_curtain, 1.0 if to_black else 0.0, duration)
 
 # --- setup / tutorial (shown before Arthur steps onto the island) -------
 
@@ -406,11 +428,11 @@ func _build_tutorial() -> void:
 	_tut_body = VBoxContainer.new()
 	_tut_body.add_theme_constant_override("separation", 10)
 	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_END
-	row.add_theme_constant_override("separation", 14)
-	_tut_back = _tut_button("Back", Vector2(150, 52), false)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	_tut_back = _tut_button("Back", Vector2(160, 60), false)
 	_tut_back.pressed.connect(func(): _tut_go(_tut_idx - 1))
-	_tut_next = _tut_button("Next", Vector2(280, 52), true)
+	_tut_next = _tut_button("Next", Vector2(320, 60), true)
 	_tut_next.pressed.connect(func(): _tut_go(_tut_idx + 1))
 	row.add_child(_tut_back)
 	row.add_child(_tut_next)
@@ -427,7 +449,7 @@ func _tut_button(text: String, min_size: Vector2, primary: bool) -> Button:
 	b.text = text
 	b.custom_minimum_size = min_size
 	b.focus_mode = Control.FOCUS_ALL
-	UiTheme.style_button(b, "primary" if primary else "secondary", 19 if primary else 17)
+	UiTheme.style_button(b, "primary" if primary else "secondary", 21 if primary else 18)
 	return b
 
 func _open_tutorial() -> void:
@@ -456,16 +478,27 @@ func _tut_pick(device: String) -> void:
 	_tut_pages = TutorialData.pages_for(device)
 	_tut_go(1)
 
+func _start_game() -> void:
+	_tut.visible = false
+	_title.visible = false
+	_tut_next.disabled = false
+	new_game_pressed.emit()
+
 ## Page 0 asks how the player is playing; pages 1..n show only that device's controls.
 func _tut_go(i: int) -> void:
 	if i < 0:
 		_tut.visible = false
 		_title_panel.visible = true
+		tutorial_cancelled.emit()
 		return
 	if i > 0 and i - 1 >= _tut_pages.size():
-		_tut.visible = false
-		_title.visible = false
-		new_game_pressed.emit()
+		# Step into the cottage: fade to black, then start; Main fades back in on Day 1.
+		_tut_next.disabled = true
+		var tw := curtain(true, 0.5)
+		if tw == null:
+			_start_game()
+		else:
+			tw.finished.connect(_start_game)
 		return
 	_tut_idx = i
 	for ch in _tut_body.get_children():
@@ -525,6 +558,7 @@ func _tut_go(i: int) -> void:
 		_tut_body.add_child(t)
 	_tut_next.text = "Next" if i < _tut_pages.size() else "Step into the cottage"
 	_tut_next.grab_focus.call_deferred()      # Enter / Space / A advance without the mouse
+	UiTheme.appear(_tut_body, UiTheme.MOTION_FAST)       # a short fade between pages
 
 # --- toasts, modal panel, day card --------------------------------------
 
