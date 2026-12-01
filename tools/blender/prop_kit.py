@@ -53,6 +53,47 @@ def save_wood(path, size=512):
     Image.fromarray(img).save(path)
 
 
+def _save_rgb(path, col):
+    Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).save(path)
+
+def tex_wood(path, dark, light, freq=30.0, size=512, scuff=0.0, worn=None):
+    """Vertical-grain wood in sRGB colours dark..light. scuff: 0..1 pale wear flecks; worn: pale rub colour."""
+    n_low = fbm(size, (2, 3, 5)); n_hi = fbm(size, (32, 64, 128), [1, .6, .35])
+    xs = np.linspace(0, 1, size, dtype=np.float32)[None, :].repeat(size, 0)
+    g = np.sin((xs * freq + n_low * 9.0) * math.pi) * 0.5 + 0.5
+    g = g * 0.55 + n_hi * 0.45
+    col = np.array(dark) + (np.array(light) - np.array(dark)) * g[..., None]
+    if scuff > 0:
+        w = fbm(size, (8, 16, 32, 64), [1, .8, .5, .3])
+        col = np.where((w > 1 - scuff)[..., None], np.array(worn or light) * 1.1, col)
+    _save_rgb(path, col)
+
+def tex_noise(path, a, b, scales=(3, 6, 12, 24, 48), weights=None, size=512, specks=0.0, speck_col=None):
+    """Mottled surface between two sRGB colours (plaster, enamel, stone, iron...)."""
+    n = fbm(size, scales, weights)
+    col = np.array(a) + (np.array(b) - np.array(a)) * n[..., None]
+    if specks > 0:
+        m = rng.random((size, size)) > 1 - specks
+        col[m] = np.array(speck_col or b)
+    _save_rgb(path, col)
+
+def tex_fabric(path, rgb, weave=96, var=0.12, size=512, stripe=None):
+    """Woven cloth: fine warp/weft ticks plus soft mottling. stripe=(rgb, period_px, width_px) for ticking."""
+    n = fbm(size, (3, 6, 12, 24), [1, .6, .4, .3])
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    w = (np.sin(xx * weave / size * math.pi) * np.sin(yy * weave / size * math.pi)) * 0.5 + 0.5
+    col = np.array(rgb)[None, None] * (1 - var + var * 2 * (0.5 * n + 0.5 * w))[..., None]
+    if stripe:
+        c2, per, wd = stripe
+        m = ((xx % per) < wd)
+        col[m] = np.array(c2)[None] * (0.9 + 0.2 * w[m])[..., None]
+    _save_rgb(path, col)
+
+def tex_paper(path, tint=(0.92, 0.88, 0.76), size=512):
+    n = fbm(size, (3, 6, 12, 24, 64), [1, .5, .4, .3, .2])
+    col = np.array(tint)[None, None] * (0.9 + 0.14 * n)[..., None]
+    _save_rgb(path, col)
+
 # ---------------------------------------------------------------- materials and geometry
 
 def mat_image(name, path, rough=0.7, metal=0.0, emit_path=None, emit_strength=1.0):

@@ -71,6 +71,7 @@ static func run(t) -> void:
 	room.queue_free()
 	_radio(t)
 	_door(t)
+	_adopted(t)
 
 ## The Blender radio keeps its glowing dial and its separately turning parts.
 static func _radio(t) -> void:
@@ -117,3 +118,39 @@ static func _door(t) -> void:
 	var lb: AABB = lm.global_transform * lm.get_aabb()   # the planks, not the iron or the knob
 	t.ok(absf(lb.size.x - 1.0) < 0.06 and absf(lb.size.y - 2.0) < 0.08 and absf(lb.position.y - 0.33) < 0.03, "door: the Leaf is the factory door's 1.0 x 2.0 m at y 0.33 (%s)" % [lb])
 	inst.queue_free()
+
+## Every adopted Blender prop: loads, re-skins, keeps its footprint, has the nodes the game turns
+## and the parts that must glow. name -> [max size, floor y, [required nodes], [glowing nodes]].
+const ADOPTED := {
+	"stove": [Vector3(0.95, 3.1, 0.75), 0.0, ["Door", "Kettle", "CoffeePot", "Pipe", "Lids"], ["FireGlow"]],
+}
+
+static func _adopted(t) -> void:
+	for name in ADOPTED:
+		var spec: Array = ADOPTED[name]
+		var inst := (load("res://assets/models/%s.glb" % name) as PackedScene).instantiate() as Node3D
+		t.root.add_child(inst)
+		PropLoader.reskin(inst)
+		var box := AABB()
+		var first := true
+		var tris := 0
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			var b: AABB = m.global_transform * m.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+			for s in m.mesh.get_surface_count():
+				tris += int((m.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3)
+		var sz: Vector3 = spec[0]
+		t.ok(box.size.x <= sz.x and box.size.y <= sz.y and box.size.z <= sz.z and absf(box.position.y - float(spec[1])) < 0.03, "%s: keeps its footprint and stands where the factory one did (%s)" % [name, box.size])
+		t.ok(tris <= 3200, "%s: within the hero triangle budget (%d)" % [name, tris])
+		var missing := []
+		for n in spec[2]:
+			if inst.find_child(n, true, false) == null:
+				missing.append(n)
+		t.ok(missing.is_empty(), "%s: separate nodes for the moving parts %s %s" % [name, spec[2], missing])
+		for g in spec[3]:
+			var gm := inst.find_child(g, true, false) as MeshInstance3D
+			var mat := gm.get_active_material(0) as ShaderMaterial if gm else null
+			t.ok(mat != null and float(mat.get_shader_parameter("emission_energy")) > 0.0, "%s: %s still glows" % [name, g])
+		inst.queue_free()
