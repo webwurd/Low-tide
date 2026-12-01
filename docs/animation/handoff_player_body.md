@@ -33,7 +33,7 @@ approval before copying the GLB into `assets/models/`. No PR is open yet.
 
 ## Not done
 - No integration: nothing in `player/`, no walk or idle animation, no hiding or offset in game, no shadow check in a real scene.
-- No tests in `tests/run_tests.gd`. Add them when adopting: the GLB loads, the 56 profile bones are present, the part names exist, the triangle budget holds.
+- Tests: `tests/body_rig_tests.gd` (standalone, 12 checks on the built GLB, skips if none; wired into `tools/run_all_tests.sh`). After adopting, point it at `assets/models/arthur.glb` (it already looks there first) and add in-game checks (body_rig.gd offset, shadow-only parts).
 - The finger bones are rolled to match `anim/hand_pose.gd` flexion (+X toward the palm), but nothing drives them from HandPose data yet. The mapping is a 90-degree turn about X (hand -Z along the bone corresponds to the body's +Y).
 
 ## Known problems
