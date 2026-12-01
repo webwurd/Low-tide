@@ -226,6 +226,32 @@ def uv_planar(bm, half_w, half_h, cx=0.0, cy=0.0):
             p = l.vert.co
             l[uv].uv = ((p.x - cx) / (2 * half_w) + 0.5, (p.y - cy) / (2 * half_h) + 0.5)
 
+def uv_topdown(bm, cx, cz, sx, sz):
+    """Planar UVs looking straight down (x, z): rugs, quilts, desk tops. Side faces smear, which is fine."""
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for l in f.loops:
+            p = l.vert.co
+            l[uv].uv = ((p.x - cx) / sx + 0.5, -(p.z - cz) / sz + 0.5)
+
+def soft_box(bm, cx, cy, cz, sx, sy, sz, cuts=4, round_r=0.04, lump=0.0, seed=0):
+    """A cushion/quilt/pillow: subdivided box with rounded edges and soft lumps on the upper surface."""
+    import random
+    rnd = random.Random(seed)
+    res = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((sx, sy, sz, 1.0)))
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+    hx, hy, hz = sx / 2 - round_r, sy / 2 - round_r * 0.8, sz / 2 - round_r
+    ph = [rnd.uniform(0, 6.28) for _ in range(4)]
+    for v in bm.verts:
+        p = v.co.copy()
+        inner = type(p)((max(-hx, min(hx, p.x)), max(-hy, min(hy, p.y)), max(-hz, min(hz, p.z))))
+        d = p - inner
+        if d.length > 1e-6:
+            d.normalize(); v.co = inner + d * round_r
+        if lump and v.co.y > 0:
+            v.co.y += lump * (math.sin(v.co.x * 9 + ph[0]) * math.sin(v.co.z * 7 + ph[1]) * 0.6 + math.sin(v.co.x * 17 + ph[2] + v.co.z * 5) * 0.25)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(cx, cy, cz))
+
 def finish(name, bm, material, bevel=0.0, parent=None, pivot=None, smooth=None):
     """pivot: glTF-space point that becomes the object origin (needles, knobs, handsets turn about it)."""
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
