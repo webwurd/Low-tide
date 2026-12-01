@@ -3,10 +3,10 @@
 The original design (`docs/narrative_outline.md` before the beta pass) did not include these. They were added while rewriting the tapes and radio lines. The writer is free to keep, change or drop any of them. Items marked **(canon-affecting)** change how another scene reads if dropped.
 
 ## Characters
-- Arthur's surname **Pell**, age **41**, and his job as an **eighth-grade history and science teacher** from inland Maine.
+- Arthur's surname **Pell**, age **41**, and his job as an **high-school earth science teacher (18 years, Bangor)** from inland Maine.
 - Clara's age **28** (27 on tape 6) and her surname **Dunmore**, taken from her father.
 - Tom Dunmore was **about 40** in 1974, the same age as Arthur now. **(canon-affecting)** Used in Day 4: "He was about your age that winter."
-- Maren is a **reader**, and her cause of death is deliberately left unstated.
+- Maren is a reader. The prologue lets the player choose whether she taught fourth grade or ran the secondhand bookshop on Exchange Street; her cause of death is deliberately left unstated.
 
 ## Tapes
 - **The card.** Walt copied the tide table onto a card for June every morning, and she kept it in her left pocket. This is the meaning of "tell Walt, the left pocket." **(canon-affecting)**

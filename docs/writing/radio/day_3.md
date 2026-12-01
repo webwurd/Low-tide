@@ -28,7 +28,7 @@
 > **CLARA:** Fog's down to the waterline. Listen, don't look. One strike is the north bell, two east, three south, four west. Say it back to me.
 >
 > **ARTHUR option 1** (LOCKED effects: trust +1)
-> - Arthur says: Nineteen years of school bells. I can manage four.
+> - Arthur says: Eighteen years of school bells. I can manage four.
 > - Clara replies: Good. Don't trust the beam in this. Trust your ears.
 >
 > **ARTHUR option 2** (LOCKED effects: trust +1)

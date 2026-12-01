@@ -14,7 +14,7 @@ Canon facts come from `narrative_outline.md` and the tapes in `dialogue/dialogue
 
 ## 1. Arthur Pell (proposed surname), the player character
 
-**Who he is.** 41. A schoolteacher (history and general science) from inland Maine, a town with a mill and no coast. His wife **Maren** died in the autumn. He took the winter post because the house had become unbearable, and because it was the one job where nobody would speak to him except by radio. He is not a sailor. He is competent at paying attention.
+**Who he is.** 41. A high-school earth science teacher of eighteen years, from Bangor, a mill-and-river city that is inland and knows the tide only from a textbook. His wife **Maren** died in the autumn. He took the winter post because the house had become unbearable, and because it was the one job where nobody would speak to him except by radio. He is not a sailor. He is competent at paying attention.
 
 **What he wants.** To get through the winter without being asked how he is. Underneath: to be useful to someone again, and to be told the truth by someone, because the last months were full of kind lies.
 
@@ -53,7 +53,7 @@ Canon facts come from `narrative_outline.md` and the tapes in `dialogue/dialogue
 
 **Sample lines**
 - "Tide table says one hour. I'd rather not find out about the second."
-- "I teach eighth-grade history. I know what it looks like when someone's rewritten the date."
+- "I taught earth science for eighteen years. I know what it looks like when someone's rewritten the record."
 - "Maren read in the evenings. I'd read to her when she couldn't. I don't know why I'm telling you that."
 - To Clara, honest option: "I didn't tell you at noon. I wanted to be sure it was real first."
 - To Clara, withholding option (sympathetic): "It's the first thing I've found out here that's mine. I'd like to look at it a little longer."
