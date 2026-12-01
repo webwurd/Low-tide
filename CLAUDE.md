@@ -61,6 +61,11 @@ If you change `dialogue/dialogue.json` or data that the exporter covers: run
   `_tut_*`, settings `controls[...]`, `bind_buttons[...]`); keep them or update the tests.
 - Models from outside: only through `tools/fetch_models.sh` and `assets/library/manifest.json`
   (see `docs/model_library.md`); CC0 or credited licences only, recorded in `docs/licences.md`.
+- Props that must look hand-made are built in Blender (`bpy`, headless, free, offline) and
+  reviewed one at a time: follow `.claude/skills/blender-props/SKILL.md` and use
+  `tools/blender/build_prop.sh <name>`. These are our own models, so they are not subject to the
+  library licence gate. Do not use AI 3D generators or third-party Blender add-ons unless the
+  user asks.
 - Everything is synthesised or built by the asset factory (`tools/build_assets.sh`); generated
   assets are committed. Rebuild only what you changed and check `git status` for unrelated churn.
 - Keep contexts small: start a fresh session per PR or task, do not reopen finished sessions
