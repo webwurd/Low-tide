@@ -139,11 +139,16 @@ def tube(bm, pts, r, seg=5):
     from mathutils import Vector
     pts = [Vector(p) for p in pts]
     rings = []
+    u = None
     for i, p in enumerate(pts):
         a = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]
         a.normalize()
-        ref = Vector((0, 1, 0)) if abs(a.y) < 0.9 else Vector((1, 0, 0))
-        u = a.cross(ref).normalized(); v = a.cross(u).normalized()
+        if u is None:
+            ref = Vector((0, 1, 0)) if abs(a.y) < 0.9 else Vector((1, 0, 0))
+            u = a.cross(ref).normalized()
+        else:
+            u = (u - a * u.dot(a)).normalized()          # parallel transport: no twist along the tube
+        v = a.cross(u).normalized()
         rings.append([bm.verts.new(p + (u * math.cos(2 * math.pi * k / seg) + v * math.sin(2 * math.pi * k / seg)) * r)
                       for k in range(seg)])
     for a, b in zip(rings, rings[1:]):
