@@ -122,6 +122,8 @@ static func _door(t) -> void:
 ## Every adopted Blender prop: loads, re-skins, keeps its footprint, has the nodes the game turns
 ## and the parts that must glow. name -> [max size, floor y, [required nodes], [glowing nodes]].
 const ADOPTED := {
+	"table": [Vector3(1.15, 0.82, 0.8), 0.0, ["Top", "Legs", "Drawer"], []],
+	"chair": [Vector3(0.5, 1.0, 0.5), 0.0, ["Frame", "Seat", "Legs"], []],
 	"armchair": [Vector3(0.98, 1.15, 0.92), 0.0, ["Base", "SeatCushion", "Back", "ArmL", "ArmR", "Throw"], []],
 	"bed": [Vector3(2.1, 1.3, 1.12), 0.0, ["Frame", "Mattress", "Pillow", "Quilt", "Blanket"], []],
 	"logbook": [Vector3(0.78, 0.36, 0.4), 0.0, ["Cover", "PagesL", "PagesR", "Pencil", "Chimney"], ["Flame"]],
