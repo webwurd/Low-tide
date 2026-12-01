@@ -32,6 +32,10 @@ static func _repaint(n: Node, mat: Material) -> void:
 
 const PROP_SHADER := "res://art/painterly_prop.gdshader"
 static var _prop_shader: Shader
+## Light-model settings for authored props, so they keep the look they have in
+## Blender (the shared defaults wrap the light and add a broad sheen that washes them out),
+## and a cap on metallic: with no reflection probe a fully metallic brass reads black.
+static var prop_look := {"wrap": 0.3, "shadow_fill": 0.5, "rim_strength": 0.3, "spec_strength": 0.1, "metal_cap": 0.55}
 
 ## A painterly ShaderMaterial carrying over what a glTF BaseMaterial3D says:
 ## albedo colour + texture, metallic, roughness, emission (colour, energy, texture)
@@ -50,7 +54,9 @@ static func painterly_from(src: Material) -> Material:
 		m.set_shader_parameter("albedo_tex", b.albedo_texture)
 	m.set_shader_parameter("use_vertex_color", b.vertex_color_use_as_albedo)
 	m.set_shader_parameter("roughness", b.roughness)
-	m.set_shader_parameter("metallic", b.metallic)
+	m.set_shader_parameter("metallic", minf(b.metallic, float(prop_look["metal_cap"])))
+	for k in ["wrap", "shadow_fill", "rim_strength", "spec_strength"]:
+		m.set_shader_parameter(k, prop_look[k])
 	if b.emission_enabled:
 		m.set_shader_parameter("emission_color", b.emission)
 		m.set_shader_parameter("emission_energy", b.emission_energy_multiplier)

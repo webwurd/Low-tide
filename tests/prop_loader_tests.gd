@@ -14,7 +14,11 @@ static func run(t) -> void:
 	src.emission_energy_multiplier = 2.5
 	var m = PropLoader.painterly_from(src) as ShaderMaterial
 	t.ok(m != null and m.shader.resource_path == "res://art/painterly_prop.gdshader", "GLB materials become painterly prop shader materials")
-	t.ok(m != null and is_equal_approx(m.get_shader_parameter("metallic"), 0.9) and is_equal_approx(m.get_shader_parameter("roughness"), 0.3), "metallic and roughness carry over")
+	var cap: float = PropLoader.prop_look["metal_cap"]
+	t.ok(m != null and is_equal_approx(m.get_shader_parameter("metallic"), minf(0.9, cap)) and is_equal_approx(m.get_shader_parameter("roughness"), 0.3), "roughness carries over and metallic is capped (no reflection probe: full metal reads black)")
+	var dull := StandardMaterial3D.new()
+	dull.metallic = 0.2
+	t.ok(is_equal_approx((PropLoader.painterly_from(dull) as ShaderMaterial).get_shader_parameter("metallic"), 0.2), "a low metallic value is left as authored")
 	t.ok(m != null and (m.get_shader_parameter("albedo") as Color).is_equal_approx(Color(0.8, 0.6, 0.4)), "albedo colour carries over")
 	t.ok(m != null and (m.get_shader_parameter("emission_color") as Color).is_equal_approx(Color(1.0, 0.7, 0.3)) and is_equal_approx(m.get_shader_parameter("emission_energy"), 2.5), "emission carries over (lit dials and lamps keep glowing)")
 	var glass := StandardMaterial3D.new()
