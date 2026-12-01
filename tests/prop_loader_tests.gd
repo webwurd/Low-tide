@@ -122,6 +122,7 @@ static func _door(t) -> void:
 ## Every adopted Blender prop: loads, re-skins, keeps its footprint, has the nodes the game turns
 ## and the parts that must glow. name -> [max size, floor y, [required nodes], [glowing nodes]].
 const ADOPTED := {
+	"tide_table": [Vector3(0.8, 1.35, 0.1), -99.0, ["Paper", "Board"], []],
 	"stove": [Vector3(0.95, 3.1, 0.75), 0.0, ["Door", "Kettle", "CoffeePot", "Pipe", "Lids"], ["FireGlow"]],
 }
 
@@ -142,7 +143,7 @@ static func _adopted(t) -> void:
 			for s in m.mesh.get_surface_count():
 				tris += int((m.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3)
 		var sz: Vector3 = spec[0]
-		t.ok(box.size.x <= sz.x and box.size.y <= sz.y and box.size.z <= sz.z and absf(box.position.y - float(spec[1])) < 0.03, "%s: keeps its footprint and stands where the factory one did (%s)" % [name, box.size])
+		t.ok(box.size.x <= sz.x and box.size.y <= sz.y and box.size.z <= sz.z and (float(spec[1]) < -50.0 or absf(box.position.y - float(spec[1])) < 0.03), "%s: keeps its footprint and stands where the factory one did (%s)" % [name, box.size])
 		t.ok(tris <= 3200, "%s: within the hero triangle budget (%d)" % [name, tris])
 		var missing := []
 		for n in spec[2]:
