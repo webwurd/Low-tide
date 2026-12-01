@@ -1,0 +1,175 @@
+"""Shared helpers for building game props headless in Blender (bpy), exported as GLB.
+
+Models are authored in glTF/Godot space (+Y up, front faces +Z, 1 unit = 1 m) and
+rotated into Blender space only when the mesh is written, so coordinates in a prop
+script can be read straight off the game's axes. See .claude/skills/blender-props.
+"""
+import math, os, sys
+import bpy
+import bmesh
+import numpy as np
+from mathutils import Matrix, Vector
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+OUT = "."
+FONT = None
+rng = np.random.default_rng(7)
+GL2BL = Matrix.Rotation(math.radians(90), 4, "X")      # (x, y, z) -> (x, -z, y)
+
+def begin(out_dir, font=None, seed=7):
+    """Empty scene, output folder, optional font (the project's Cormorant Garamond)."""
+    global OUT, FONT, rng
+    OUT = out_dir; FONT = font; rng = np.random.default_rng(seed)
+    os.makedirs(OUT, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def args():
+    """(out_dir, font_path) from the command line after `--`, or the first two arguments."""
+    a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    return a[0], (a[1] if len(a) > 1 else None)
+
+# ---------------------------------------------------------------- textures
+def fbm(size, octaves=(4, 8, 16, 32, 64), weights=None):
+    out = np.zeros((size, size), np.float32)
+    weights = weights or [1.0 / (i + 1) for i in range(len(octaves))]
+    for o, w in zip(octaves, weights):
+        g = rng.random((o, o)).astype(np.float32)
+        im = Image.fromarray((g * 255).astype(np.uint8)).resize((size, size), Image.BICUBIC)
+        out += w * np.asarray(im, np.float32) / 255.0
+    out -= out.min(); out /= out.max()
+    return out
+
+def save_wood(path, size=512):
+    n_low = fbm(size, (2, 3, 5))
+    n_hi = fbm(size, (32, 64, 128), [1, .6, .35])
+    xs = np.linspace(0, 1, size, dtype=np.float32)[None, :].repeat(size, 0)
+    # Vertical grain: stripes across u, bent by low-frequency noise, stretched along v.
+    g = np.sin((xs * 38.0 + n_low * 9.0) * math.pi) * 0.5 + 0.5
+    g = g * 0.6 + n_hi * 0.4
+    dark = np.array([0.105, 0.060, 0.038]); light = np.array([0.235, 0.140, 0.078])
+    col = dark[None, None] + (light - dark)[None, None] * g[..., None]
+    # Pores and a soft wear at the edges of the tile are left to the vertex light, not baked.
+    img = (np.clip(col, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)
+    Image.fromarray(img).save(path)
+
+
+# ---------------------------------------------------------------- materials and geometry
+
+def mat_image(name, path, rough=0.7, metal=0.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    t = m.node_tree.nodes.new("ShaderNodeTexImage")
+    t.image = bpy.data.images.load(path); t.image.pack()
+    m.node_tree.links.new(t.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
+    return m
+
+def mat_plain(name, rgb, rough, metal):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*rgb, 1.0)
+    b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
+    return m
+
+
+def lathe(bm, profile, seg):
+    """Revolve [(r, z), ...] about the z axis; first/last r == 0 closes the solid."""
+    rings = []
+    for r, z in profile:
+        if r == 0:
+            rings.append([bm.verts.new((0, 0, z))])
+        else:
+            rings.append([bm.verts.new((r * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg), z))
+                          for k in range(seg)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(seg):
+            k2 = (k + 1) % seg
+            if len(a) == 1:
+                bm.faces.new((a[0], b[k2], b[k]))
+            elif len(b) == 1:
+                bm.faces.new((a[k], a[k2], b[0]))
+            else:
+                bm.faces.new((a[k], a[k2], b[k2], b[k]))
+
+def torus(bm, major, minor, z, seg=40, tube=6):
+    ring = []
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        row = []
+        for j in range(tube):
+            b = 2 * math.pi * j / tube
+            rr = major + minor * math.cos(b)
+            row.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), z + minor * math.sin(b))))
+        ring.append(row)
+    for i in range(seg):
+        for j in range(tube):
+            bm.faces.new((ring[i][j], ring[(i + 1) % seg][j], ring[(i + 1) % seg][(j + 1) % tube], ring[i][(j + 1) % tube]))
+
+def box(bm, cx, cy, cz, sx, sy, sz):
+    return bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy, cz)) @ Matrix.Diagonal((sx, sy, sz, 1.0)))
+
+def cyl(bm, cx, cy, z0, z1, r, seg):
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg, radius1=r, radius2=r, depth=z1 - z0,
+                          matrix=Matrix.Translation((cx, cy, (z0 + z1) / 2)))
+
+def uv_box(bm, scale=2.0):
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        n = f.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        for l in f.loops:
+            p = l.vert.co
+            u, v = (p.z, p.y) if ax == 0 else (p.x, p.z) if ax == 1 else (p.x, p.y)
+            l[uv].uv = (u * scale, v * scale)
+
+def uv_round(bm, rad, scale=2.0):
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for l in f.loops:
+            p = l.vert.co
+            if abs(f.normal.z) > 0.7:
+                l[uv].uv = (p.x * scale, p.y * scale)
+            else:
+                l[uv].uv = (math.atan2(p.y, p.x) / (2 * math.pi) * rad * 2 * math.pi * scale, p.z * scale)
+
+def uv_planar(bm, half_w, half_h, cx=0.0, cy=0.0):
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for l in f.loops:
+            p = l.vert.co
+            l[uv].uv = ((p.x - cx) / (2 * half_w) + 0.5, (p.y - cy) / (2 * half_h) + 0.5)
+
+def finish(name, bm, material, bevel=0.0, parent=None):
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.transform(GL2BL)
+    bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(material)
+    if bevel:
+        m = ob.modifiers.new("bevel", "BEVEL"); m.width = bevel; m.segments = 2; m.limit_method = "ANGLE"
+        m.angle_limit = math.radians(35)
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.modifier_apply(modifier="bevel")
+    smooth = bool(bevel) or name in ("Case", "Bezel", "Hub", "Finial")
+    for p in me.polygons:
+        p.use_smooth = smooth
+    return ob
+
+
+def export_glb(name):
+    """Export every object in the scene to <OUT>/<name>.glb (materials and textures embedded)."""
+    bpy.ops.object.select_all(action="SELECT")
+    path = os.path.join(OUT, name + ".glb")
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True,
+                              export_materials="EXPORT", export_image_format="AUTO")
+    tris = 0
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            me = o.to_mesh()
+            me.calc_loop_triangles()
+            tris += len(me.loop_triangles)
+            o.to_mesh_clear()
+    print("EXPORTED", path, os.path.getsize(path), "bytes,", tris, "triangles")
+    return path
