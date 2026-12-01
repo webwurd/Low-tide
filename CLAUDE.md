@@ -31,6 +31,23 @@ use `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json` (about 2 minutes per frame).
 If you change `dialogue/dialogue.json` or data that the exporter covers: run
 `tools/sync_unity_data.sh` and commit the regenerated `unity/Fixtures/`.
 
+## Where to add tests
+
+`tests/run_tests.gd` is only the harness (`ok()`, `near()`, shared helpers, summary line). **Never
+append tests to it.** Tests live in `tests/test_<nn>_<feature>.gd`, one file per feature group, run
+in name order (the number keeps the order explicit; later files rely on state earlier ones leave
+behind, e.g. the shared `main` scene).
+
+- To add checks: put them in the matching `tests/test_*.gd`, inside its `run()`, under a
+  `print("== ...")` heading. A new feature gets a new file `extends "res://tests/test_case.gd"` with
+  `func run() -> void:`; the runner finds it by name, nothing to register.
+- Inside `run()` use `ok()`, `near()`, `root`, `await _frames(n)`, `_use(...)` etc. exactly as before
+  (`tests/test_case.gd` forwards them to the runner). Locals from earlier files (`main`, `player`,
+  `cfg`, `menus`, `tide`, `clock`, `radio`, `state`, `save`, `director`, ...) are read with
+  `var main = t.shared.get("main")`; export one for later files with `t.shared["x"] = x`.
+- Older stand-alone files (`hand_tests.gd`, `clipboard_tests.gd`, `model_library_tests.gd`, static
+  `run(t)`) still run last, from `run_tests.gd`.
+
 ## Pull requests and branches
 
 - **PR title:** `Area: short summary`, where Area is one of **Game** (mechanics, story systems,
