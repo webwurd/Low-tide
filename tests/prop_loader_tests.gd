@@ -124,6 +124,8 @@ static func _door(t) -> void:
 const ADOPTED := {
 	"shelf_books": [Vector3(1.25, 1.0, 0.3), -99.0, ["Shelf", "Books"], []],
 	"bookcase": [Vector3(1.1, 2.0, 0.45), 0.0, ["Case", "Books"], []],
+	"cassette_player": [Vector3(0.6, 0.25, 0.25), 0.0, ["Body", "Window", "Handle", "Key1", "Tape1"], ["RecordLamp"]],
+	"side_table": [Vector3(0.8, 0.85, 0.6), 0.0, ["Top", "Legs", "Frame"], []],
 	"mug": [Vector3(0.14, 0.1, 0.1), 0.0, ["Mug", "Handle", "Coffee"], []],
 	"hand_lantern": [Vector3(0.25, 0.46, 0.22), 0.0, ["Body", "Globe", "Bail"], ["Flame"]],
 	"table": [Vector3(1.15, 0.82, 0.8), 0.0, ["Top", "Legs", "Drawer"], []],
