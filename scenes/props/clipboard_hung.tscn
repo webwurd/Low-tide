@@ -1,0 +1,36 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/clipboard_hook.res" id="1_fjq1d"]
+[ext_resource type="ArrayMesh" path="res://assets/models/clipboard.res" id="2_ptpla"]
+[ext_resource type="ArrayMesh" path="res://assets/models/clipboard_paper.res" id="3_dqdl1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/clipboard_pen.res" id="4_gtknh"]
+[ext_resource type="ArrayMesh" path="res://assets/models/clipboard_loop.res" id="5_rsixw"]
+
+[node name="ClipboardHung" type="Node3D"]
+
+[node name="Hook" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1_fjq1d")
+
+[node name="Clipboard" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.999616, -0.0277267, 0, 0.0277267, 0.999616, 0, -0.211021, 0.00993416)
+
+[node name="Board" type="MeshInstance3D" parent="Clipboard"]
+mesh = ExtResource("2_ptpla")
+
+[node name="Paper" type="MeshInstance3D" parent="Clipboard"]
+mesh = ExtResource("3_dqdl1")
+
+[node name="Pen" type="MeshInstance3D" parent="Clipboard"]
+mesh = ExtResource("4_gtknh")
+
+[node name="HangLoop" type="MeshInstance3D" parent="Clipboard"]
+mesh = ExtResource("5_rsixw")
+
+[node name="GripPoint" type="Marker3D" parent="Clipboard"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.099, -0.165, -0.0325)
+
+[node name="GripPointRight" type="Marker3D" parent="Clipboard"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.099, -0.165, -0.0325)
+
+[node name="HangPoint" type="Marker3D" parent="Clipboard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.205, 0.007)

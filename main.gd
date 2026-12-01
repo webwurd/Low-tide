@@ -4,21 +4,44 @@ extends Node3D
 ## forced-home, sleep, autosave.
 ## Tests set `autostart = true` before adding to the tree to skip the title.
 
-const NIGHT_FOG := Color("0d1520")
-const INDOOR_AMBIENT := Color("6a5846")
 
 var autostart := false
+var checklist: ChecklistView            # the morning list as a clipboard in Arthur's hand
 var player: Player
 var island: Island
 var interiors: Interiors
 var ocean: Ocean
 var hud: HUD
 var menus: Menus
-var env: Environment
-var sun: DirectionalLight3D
-var rain: CPUParticles3D
+var sky_rig: SkyRig
+var env: Environment                 # = sky_rig.env (kept for tests and tools)
+var sun: DirectionalLight3D          # = sky_rig.key_light (sun by day, moon by night)
+var rain: GPUParticles3D
+var title_cam: Camera3D
+var tender: Node3D
+var _title_t := 0.0
+var _pro_shot := 0
+var _pro_t := 0.0
+var _pro_len := 8.0
+## Title backdrop: dusk on a clear day, lamp lit, beam sweeping. Purely
+## visual: the clock, director and save state are never touched.
+const TITLE_MINUTE := 978.0
+const TITLE_DAY := 5
+## The title is alive only for a player who already has a save: the sea flows
+## and the beam sweeps, in the weather of the saved day. A new player gets a
+## still dusk: lamp lit, sea glassy, camera drift only.
+const TITLE_LIVE_WAVE := 0.18        # least swell shown on a live title (m)
+const TITLE_STILL_WAVE := 0.06       # glassy
+const TITLE_CAM_CLEARANCE := 1.2     # camera stays this far above ground and sea
+var title_day := 0                   # day in the save (0 = no usable save)
+var _title_live := false
+var _title_peek_t := 99.0
 var location := "cottage"          # outdoors | cottage | tower_base | tower_top
 var started := false
+## True from the end of the prologue until the game starts (or the player backs out of
+## the setup pages): the last crossing frame stays behind the tutorial instead of
+## flipping to the dusk title drift.
+var intro_hold := false
 var _busy := false
 var _sweeping := false
 var _elapsed := 0.0
@@ -51,6 +74,8 @@ func _ready() -> void:
 	hud.player = player
 	add_child(hud)
 	hud.new_game_pressed.connect(new_game)
+	hud.prologue.finished.connect(func(): intro_hold = true)
+	hud.tutorial_cancelled.connect(func(): intro_hold = false)
 	hud.continue_pressed.connect(continue_game)
 	menus = Menus.new()
 	add_child(menus)
@@ -58,6 +83,10 @@ func _ready() -> void:
 	menus.resumed.connect(_on_resumed)
 	menus.title_requested.connect(_return_to_title)
 	menus.quit_requested.connect(func(): get_tree().quit())
+	checklist = ChecklistView.new()
+	player.cam.add_child(checklist)
+	checklist.setup(hud.morning)
+	interiors.hang_checklist(checklist).used.connect(func(): checklist.pop(6.0, 0.0))
 	_wire_interactables()
 	RadioSystem.hidden.connect(_on_radio_hidden)
 	RadioSystem.line_shown.connect(func(_sp, _tx, _op): _on_radio_line_for_sting())
@@ -65,6 +94,21 @@ func _ready() -> void:
 	hud.ending_closed.connect(_on_ending_closed)
 	DayDirector.week_ended.connect(func(): hud.show_card("One week on Gannet Rock", "The relief boat is due at first light.", 6.0))
 	_place("cottage", interiors.spawn["cottage"], 0.0)
+	title_cam = Camera3D.new()
+	title_cam.name = "TitleCam"
+	title_cam.fov = 52.0
+	title_cam.far = 900.0
+	add_child(title_cam)
+	tender = Node3D.new()
+	tender.name = "Tender"
+	var hull := MeshInstance3D.new()
+	hull.mesh = load("res://assets/models/tender.res")
+	tender.add_child(hull)
+	tender.visible = false
+	add_child(tender)
+	hud.prologue.shot_requested.connect(func(i, secs):
+		_pro_shot = i; _pro_t = 0.0; _pro_len = secs + 2.5)
+	_set_title_mode(true)
 	if autostart:
 		hud.show_title(false)
 		new_game()
@@ -74,12 +118,22 @@ func _ready() -> void:
 func new_game() -> void:
 	TapePlayer.cancel()
 	GameState.reset()
+	hud.prologue.apply_to_state()
 	DayDirector.begin_day(1)
 	_forced_home_done = false
 	_place("cottage", interiors.spawn["cottage"], 0.0)
 	_begin()
 	_autosave()
+	hud.curtain(false, 0.9)          # up from the black the tutorial faded to
 	hud.show_card("Day 1", _day_subtitle(), 3.5)
+	if not autostart:
+		_say_opening_line()
+
+## After the Day 1 card, say plainly what the morning is for.
+func _say_opening_line() -> void:
+	await get_tree().create_timer(4.4).timeout
+	if started and GameClock.day == 1 and DayDirector.phase == DayDirector.Phase.MORNING and DayDirector.rituals.is_empty():
+		GameState.note(DayDirector.opening_line())
 
 func continue_game() -> void:
 	TapePlayer.cancel()
@@ -87,6 +141,7 @@ func continue_game() -> void:
 	if loc == "":
 		new_game()
 		return
+	TideSystem.resync()
 	_apply_island_lamp()
 	var sp: Vector3 = interiors.spawn.get(loc, interiors.spawn["cottage"])
 	_place(loc, sp, 0.0)
@@ -99,7 +154,10 @@ func _day_subtitle() -> String:
 	return "%s, %s" % [dd.title, dd.weather.to_lower()]
 
 func _begin() -> void:
+	intro_hold = false
+	_set_title_mode(false)
 	started = true
+	hud.morning.set_active(true)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.refresh_log()
 
@@ -125,6 +183,7 @@ func travel(loc: String, pos: Vector3, yaw := 0.0) -> void:
 		return
 	_busy = true
 	player.locked = true
+	AudioDirector.play_transition(location, loc)
 	hud.fade_out(0.35)
 	await get_tree().create_timer(0.45).timeout
 	_place(loc, pos, yaw)
@@ -143,14 +202,22 @@ func _wire_interactables() -> void:
 	# cottage
 	i["door_cottage_out"].title_fn = func():
 		if DayDirector.phase == DayDirector.Phase.MORNING and not DayDirector.morning_complete():
-			return "Step outside  (morning: %d/5)" % DayDirector.ritual_count()
+			return "Step outside  (finish your morning list first)"
 		return "Step outside"
 	i["door_cottage_out"].used.connect(_on_cottage_exit)
+	for rid in ["stove", "barometer", "tide_table"]:
+		var base_title: String = i[rid].title
+		i[rid].title_fn = func():
+			return base_title + ("  (done)" if DayDirector.rituals.has(rid) and DayDirector.phase == DayDirector.Phase.MORNING else "")
 	i["stove"].used.connect(_on_stove)
 	i["barometer"].used.connect(_on_barometer)
 	i["tide_table"].used.connect(_on_tide_table)
 	i["radio_desk"].title_fn = func():
-		return "Evening call with Clara" if DayDirector.phase == DayDirector.Phase.EVENING else "Radio check-in with Clara"
+		if DayDirector.phase == DayDirector.Phase.EVENING:
+			return "Evening call with Clara"
+		if DayDirector.phase == DayDirector.Phase.MORNING and not DayDirector.rituals.has("checkin") and not DayDirector.can_check_in():
+			return "Radio Clara  (after the rest of the list)"
+		return "Radio check-in with Clara"
 	i["radio_desk"].used.connect(_on_radio_desk)
 	i["log_desk"].used.connect(_on_log_desk)
 	i["chair_cottage"].used.connect(_wait_hour)
@@ -162,6 +229,9 @@ func _wire_interactables() -> void:
 		return ("Play: " if not TapePlayer.is_heard(id) else "Replay: ") + Items.title(id)
 	i["cassette_player"].used.connect(_on_cassette)
 	# tower
+	var weights_title: String = i["weights"].title
+	i["weights"].title_fn = func():
+		return weights_title + ("  (done)" if DayDirector.weights_wound else "")
 	i["weights"].used.connect(_on_weights)
 	i["stairs_up"].used.connect(func(): travel("tower_top", interiors.spawn["tower_top"], 0.0))
 	i["door_tower_out"].used.connect(func(): travel("outdoors", island.tower_exit(), 0.0))
@@ -171,20 +241,24 @@ func _wire_interactables() -> void:
 
 func _on_cottage_exit() -> void:
 	if DayDirector.phase == DayDirector.Phase.MORNING and not DayDirector.morning_complete():
-		GameState.note("Morning first: stove, glass, tide table, the weights, then Clara.")
+		GameState.note("Not yet. %s" % DayDirector.still_to_do())
 		return
 	DayDirector.step_outside()
 	travel("outdoors", island.cottage_exit(), Terrain.COTTAGE_YAW + PI)
 
 func _on_stove() -> void:
+	if not DayDirector.rituals.has("stove"):
+		AudioDirector.play_sfx("stove", -5.0)
 	DayDirector.complete_ritual("stove")
 	GameState.note("Coffee. Black, strong, a little burnt.")
 
 func _on_barometer() -> void:
+	AudioDirector.play_sfx("tap", -8.0)
 	DayDirector.complete_ritual("barometer")
 	GameState.note(DayDirector.data().barometer)
 
 func _on_tide_table() -> void:
+	AudioDirector.play_sfx("page", -6.0)
 	DayDirector.complete_ritual("tide_table")
 	hud.show_tide_table(GameClock.day, TideSystem.extremes_for_day(GameClock.day))
 
@@ -192,9 +266,17 @@ func _on_weights() -> void:
 	if DayDirector.weights_wound:
 		GameState.note("The weights are already wound for today.")
 		return
+	AudioDirector.play_sfx("winding", -5.0)
 	DayDirector.complete_ritual("weights")
 	_apply_island_lamp()
 	GameState.note("Weights wound. The lens will turn all night.")
+
+## Clara's first check-in mentions the binoculars; from then on Arthur can raise them.
+func _unlock_binoculars() -> void:
+	if GameState.has_flag("binoculars_ready"):
+		return
+	GameState.set_flag("binoculars_ready")
+	GameState.note("Binoculars ready: hold %s (or %s on a gamepad)." % [Settings.binding_text("binoculars", Settings.KB), Settings.binding_text("binoculars", Settings.PAD)])
 
 func _on_radio_desk() -> void:
 	var D := DayDirector
@@ -202,10 +284,11 @@ func _on_radio_desk() -> void:
 		if D.rituals.has("checkin"):
 			GameState.note("Already checked in this morning.")
 		elif not D.can_check_in():
-			GameState.note("Clara can wait a minute. Stove, glass, tide table, weights first.")
+			GameState.note("Clara can wait a minute. %s" % DayDirector.still_to_do(DayDirector.FIRST_FOUR))
 		else:
 			D.complete_ritual("checkin")
 			RadioSystem.play(Conversations.get_conv(D.data().morning_conv))
+			_unlock_binoculars()
 	elif D.phase == D.Phase.EVENING:
 		if D.evening_call_done and not D.final_pending():
 			GameState.note("Already spoke with Clara tonight.")
@@ -247,6 +330,7 @@ func _on_log_desk() -> void:
 	elif DayDirector.log_written:
 		GameState.note("Log's written. Open it any time with Tab.")
 	else:
+		AudioDirector.play_sfx("pen", -6.0)
 		DayDirector.write_log()
 		hud.refresh_log()
 		GameState.note("Wrote up the day's entry.")
@@ -258,6 +342,7 @@ func _on_lamp() -> void:
 	elif not D.lamp_ready():
 		GameState.note("Too early to light the lamp.")
 	else:
+		AudioDirector.play_sfx("lamp", -5.0)
 		D.light_lamp()
 		_apply_island_lamp()
 		interiors.set_lamp(true)
@@ -271,6 +356,7 @@ func _wait_hour() -> void:
 		return
 	_busy = true
 	player.locked = true
+	AudioDirector.play_sfx("chair", -6.0)
 	hud.fade_out(0.4)
 	await get_tree().create_timer(0.55).timeout
 	GameClock.advance(60.0)
@@ -290,6 +376,7 @@ func _on_bed() -> void:
 		return
 	_busy = true
 	player.locked = true
+	AudioDirector.play_sfx("bed", -6.0)
 	hud.fade_out(1.0)
 	await get_tree().create_timer(1.3).timeout
 	if DayDirector.sleep():
@@ -313,90 +400,170 @@ func _apply_island_lamp() -> void:
 # --- lighting / weather ---------------------------------------------------
 
 func _daylight() -> float:
-	var m := GameClock.minute_of_day
-	return smoothstep(390.0, 450.0, m) * (1.0 - smoothstep(945.0, 1020.0, m))
+	return sky_rig.daylight(GameClock.minute_of_day)
 
 func _build_environment() -> void:
-	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.95
-	env.fog_enabled = true
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 160.0
-	sun.position = Vector3(-45, 75, 35)
-	add_child(sun)
-	sun.look_at(Vector3.ZERO)
+	sky_rig = SkyRig.new()
+	sky_rig.name = "SkyRig"
+	add_child(sky_rig)
+	env = sky_rig.env
+	sun = sky_rig.key_light
 
-## Brightness / exposure / bloom from the Lighting settings.
-func _apply_display_settings() -> void:
-	env.adjustment_enabled = true
-	env.adjustment_brightness = float(Settings.v("brightness"))
-	env.tonemap_exposure = 0.95 * float(Settings.v("exposure"))
-	env.glow_enabled = bool(Settings.v("glow"))
-
+## Rain: velocity-aligned streaks (GPU), plus a soft film layer under the HUD.
 func _build_rain() -> void:
-	rain = CPUParticles3D.new()
-	rain.amount = 900
-	rain.lifetime = 0.8
-	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	rain.emission_box_extents = Vector3(22, 0.5, 22)
-	rain.direction = Vector3(0.15, -1, 0)
-	rain.spread = 3.0
-	rain.initial_velocity_min = 22.0
-	rain.initial_velocity_max = 26.0
-	rain.gravity = Vector3.ZERO
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.015, 0.45, 0.015)
+	rain = GPUParticles3D.new()
+	rain.name = "Rain"
+	rain.amount = 2800 if SkyRig.tier() >= 1 else 1200
+	rain.lifetime = 0.9
+	rain.visibility_aabb = AABB(Vector3(-16, -24, -16), Vector3(32, 30, 32))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(15, 0.5, 15)
+	pm.direction = Vector3(0.22, -1, 0.05)
+	pm.spread = 4.0
+	pm.initial_velocity_min = 22.0
+	pm.initial_velocity_max = 28.0
+	pm.gravity = Vector3.ZERO
+	pm.particle_flag_align_y = true
+	pm.scale_min = 0.7
+	pm.scale_max = 1.2
+	rain.process_material = pm
+	var streak := QuadMesh.new()
+	streak.size = Vector2(0.018, 0.75)
 	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.75, 0.82, 0.9, 0.5)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bm.material = m
-	rain.mesh = bm
+	m.albedo_color = Color(0.8, 0.86, 0.92, 0.32)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.roughness = 0.2
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_receive_shadows = true
+	streak.material = m
+	rain.draw_pass_1 = streak
+	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rain.emitting = false
 	add_child(rain)
+	var film := CanvasLayer.new()
+	film.name = "Film"
+	film.layer = 5
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fm := ShaderMaterial.new()
+	fm.shader = load("res://ui/post.gdshader")
+	rect.material = fm
+	film.add_child(rect)
+	add_child(film)
 
 func _apply_lighting() -> void:
-	_apply_display_settings()
 	var dd := DayDirector.data()
 	var outdoors := location == "outdoors"
+	sky_rig.apply(outdoors, GameClock.minute_of_day, dd)
 	if not outdoors:
-		env.fog_enabled = false
-		env.background_color = Color.BLACK
-		env.ambient_light_color = INDOOR_AMBIENT
-		env.ambient_light_energy = 0.8
-		sun.visible = false
 		rain.emitting = false
+		var o := sky_rig.outside_colors(GameClock.minute_of_day, dd)
+		interiors.set_outside(_daylight() * dd.light_scale, o[0], o[1], o[2])
 		return
-	var d := clampf(_daylight() * dd.light_scale, 0.0, 1.0)
-	var fog_col := NIGHT_FOG.lerp(dd.fog_tint, d)
-	env.fog_enabled = true
-	env.fog_density = dd.fog_density * lerpf(1.5, 1.0, smoothstep(390.0, 660.0, GameClock.minute_of_day)) * float(Settings.v("fog_scale"))   # morning mist burns off
-	env.fog_light_color = fog_col
-	env.background_color = fog_col
-	env.ambient_light_color = Color("6f84a6").lerp(Color("9fb4c7"), d)
-	env.ambient_light_energy = lerpf(0.3, 0.4, d) + float(Settings.v("night_assist")) * (1.0 - d) * 0.45
-	sun.visible = true
-	sun.light_color = Color("5f78a8").lerp(Color("dce6f0"), d)
-	sun.light_energy = lerpf(0.14, 0.6, d)
-	sun.shadow_enabled = d > 0.15 and Settings.shadow_distance() > 0.0
-	sun.directional_shadow_max_distance = maxf(Settings.shadow_distance(), 1.0)
 	island.set_lamp(DayDirector.lamp_lit, DayDirector.weights_wound, _daylight())
 	rain.emitting = dd.rain
 	rain.global_position = player.global_position + Vector3(0, 14, 0)
+
+# --- title backdrop + prologue crossing ------------------------------------
+
+func _set_title_mode(on: bool) -> void:
+	title_cam.current = on
+	if on:
+		# Place the camera at once: callers that show the title on a started game
+		# (tests, screenshots) never reach the drift in _process.
+		_refresh_title_save()
+		_update_title_backdrop(0.0)
+	else:
+		ocean.time_scale = 1.0
+	player.cam.current = not on
+	# Nothing the player does before the game starts (keys, mouse, a stray controller)
+	# may turn or move Arthur behind the title, tutorial and prologue.
+	player.locked = on
+	tender.visible = false
+	if not on:
+		_apply_island_lamp()
+
+## A save with a readable day makes the title live (damaged saves don't:
+## Continue would fall back to a new game for those).
+func _refresh_title_save() -> void:
+	title_day = SaveSystem.peek_day()
+	_title_live = title_day > 0
+
+func title_is_live() -> bool:
+	return _title_live
+
+## Camera on the drift path: `a` runs 0..1 from the south-west shore towards the light.
+static func title_cam_position(a: float) -> Vector3:
+	return Vector3(-30.0, 3.4, 34.0).lerp(Vector3(-18.0, 4.2, 40.0), a)
+
+## Lowest the title camera may sit at (x, z): clear of the ground and the sea.
+func _title_cam_floor(p: Vector3) -> float:
+	return maxf(Terrain.height(p.x, p.z), TideSystem.current_height) + TITLE_CAM_CLEARANCE
+
+## Slow drift from the south-west shore towards the light, then back.
+func _update_title_backdrop(delta: float) -> void:
+	_title_t += delta
+	_title_peek_t += delta
+	if _title_peek_t >= 1.0:
+		_title_peek_t = 0.0
+		_refresh_title_save()
+	var a := sin(_title_t * 0.035) * 0.5 + 0.5
+	var pos := title_cam_position(a) + Vector3(0, sin(_title_t * 0.21) * 0.15, 0)
+	pos.y = maxf(pos.y, _title_cam_floor(pos))
+	title_cam.global_position = pos
+	# Aimed a little below the lamp so the sea fills more of the frame (it is what moves).
+	title_cam.look_at(Vector3(-4.0, 9.5, -4.0).lerp(Vector3(0.0, 10.5, -6.0), a), Vector3.UP)
+	var dd := Days.get_day(clampi(title_day, 1, 7) if _title_live else TITLE_DAY)
+	sky_rig.apply(true, TITLE_MINUTE, dd)
+	ocean.set_wave_height(maxf(dd.wave_height, TITLE_LIVE_WAVE) if _title_live else TITLE_STILL_WAVE)
+	ocean.time_scale = 1.0 if _title_live else 0.0
+	island.set_lamp(true, true, sky_rig.daylight(TITLE_MINUTE))
+	island.beam_spinning = _title_live
+	rain.emitting = false
+
+## Prologue crossing: ride the tender through the dawn fog towards the light.
+func _update_prologue(delta: float) -> void:
+	_pro_t += delta
+	tender.visible = true
+	var path := Prologue.shot_path(_pro_shot)
+	var f := clampf(_pro_t / _pro_len, 0.0, 1.0)
+	var pos: Vector3 = (path[0] as Vector3).lerp(path[1], f)
+	var fwd: Vector3 = ((path[1] as Vector3) - (path[0] as Vector3)).normalized()
+	var bob := sin(_elapsed * 0.9) * 0.12
+	tender.global_position = pos + Vector3(0, TideSystem.current_height - 0.35 + bob, 0)
+	tender.look_at(tender.global_position + fwd, Vector3.UP)
+	tender.rotate_object_local(Vector3.FORWARD, sin(_elapsed * 0.7) * 0.035)
+	tender.rotate_object_local(Vector3.RIGHT, sin(_elapsed * 0.9 + 0.6) * 0.02)
+	title_cam.global_position = tender.global_transform * Vector3(0.35, 2.45, 1.0)
+	var look: Vector3 = (tender.global_position + fwd * 60.0 + Vector3(0, 2.0, 0)).lerp(path[2], 0.35 + 0.4 * f)
+	title_cam.look_at(look, Vector3.UP)
+	var minute := 402.0 + _pro_shot * 6.0 + f * 5.0
+	var dd := Days.get_day(1)
+	sky_rig.apply(true, minute, dd)
+	ocean.set_wave_height(0.22)
+	ocean.time_scale = 1.0
+	island.set_lamp(true, true, sky_rig.daylight(minute))
+	rain.emitting = false
 
 # --- frame -----------------------------------------------------------------
 
 func _process(delta: float) -> void:
 	_elapsed += delta
+	_update_music(delta)
 	if not started:
 		GameClock.paused = true
+		AudioDirector.raining = false          # the title screen is quiet
+		AudioDirector.stove_lit = false
+		AudioDirector.set_radio_static(false)
+		if title_cam.current:
+			if hud.prologue.visible or intro_hold:
+				_update_prologue(delta)
+			else:
+				tender.visible = false
+				_update_title_backdrop(delta)
 		return
 	GameClock.paused = location != "outdoors" or ending_kind != ""
 	if location == "outdoors":
@@ -406,8 +573,12 @@ func _process(delta: float) -> void:
 	var dd := DayDirector.data()
 	ocean.set_wave_height(dd.wave_height)
 	AudioDirector.weather_db = dd.wind_db
+	AudioDirector.raining = dd.rain
+	AudioDirector.stove_lit = DayDirector.rituals.has("stove")
+	AudioDirector.in_cottage = location == "cottage"
+	AudioDirector.set_radio_static(RadioSystem.active)
 	AudioDirector.update_ambient(_elapsed, player.global_position.y if location == "outdoors" else 0.0, TideSystem.current_height)
-	if Input.is_action_just_pressed("debug_skip") and OS.is_debug_build():
+	if OS.is_debug_build() and Input.is_action_just_pressed("debug_skip"):
 		GameClock.advance(60.0)
 	_check_day_events()
 	_update_ending_scene(delta)
@@ -475,7 +646,16 @@ func _on_swept() -> void:
 
 # --- endings -----------------------------------------------------------------
 
-## Music is rare: only turning points get a sting (once each per run).
+## The adaptive score (autoload/music_director.gd) reads the moment from here.
+func _update_music(delta: float) -> void:
+	MusicDirector.tick({
+		"started": started, "ending": ending_kind, "location": location, "day": GameClock.day,
+		"phase": DayDirector.phase, "minute": GameClock.minute_of_day, "level": int(Settings.v("music_score")),
+		"depth": player.water_depth if player != null else 0.0, "swell": AudioDirector.swell,
+		"radio": RadioSystem.active, "tape": TapePlayer.playing, "sting": AudioDirector.sting_active(),
+	}, delta)
+
+## Stings mark the turning points (once each per run); the score sits under the rest.
 const CONVERSATION_STINGS := {"evening_d6": "sting_confront"}
 const TAPE_STINGS := {"tape_2": "sting_june", "tape_4": "sting_walt"}
 
