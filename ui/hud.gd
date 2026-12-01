@@ -350,7 +350,8 @@ func _build_fade() -> void:
 	_fade.color = Color("0b1117")
 	_fade.modulate.a = 0.0
 	add_child(_fade)
-	_fade_label = _label("The tide caught you\n\nFreezing swells drove you back to the pier.", 20, UiTheme.ACCENT)
+	_fade_label = _label("", 20, UiTheme.ACCENT)
+	_fade_label.visible = false             # only fade_out(..., message) shows it
 	_fade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_fade_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_full(_fade_label)
@@ -999,7 +1000,11 @@ func _on_reply(speaker: String, text: String) -> void:
 	_type_in(text)
 	_radio_opts.visible = false
 
-func fade_out(duration := 0.7) -> void:
+## Fade to black. `message` is shown over the black (the swept-by-the-tide text);
+## ordinary fades (doors, the walk-in) show nothing.
+func fade_out(duration := 0.7, message := "") -> void:
+	_fade_label.text = message
+	_fade_label.visible = message != ""
 	create_tween().tween_property(_fade, "modulate:a", 1.0, duration)
 
 func fade_in(duration := 0.9) -> void:
