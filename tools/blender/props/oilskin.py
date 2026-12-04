@@ -16,7 +16,7 @@ K.begin(OUT, FONT)
 rng = K.rng
 TEX = {k: os.path.join(OUT, f"tex_{k}.png") for k in ("oilskin", "wood")}
 n = fbm(512, (3, 6, 12, 24, 64), [1, .6, .4, .3, .2])
-base = np.array([0.45, 0.38, 0.17])[None, None] * (0.78 + 0.28 * n)[..., None]
+base = np.array([0.34, 0.29, 0.15])[None, None] * (0.78 + 0.28 * n)[..., None]
 crack = fbm(512, (16, 32, 64, 128), [1, .8, .6, .4]); cm = (np.abs(crack - 0.5) < 0.008)[..., None]
 base = np.where(cm, base * 0.75, base)
 Image.fromarray((np.clip(base, 0, 1) * 255).astype(np.uint8)).save(TEX["oilskin"])

@@ -26,12 +26,12 @@ def font(path, size, w=None):
     return f
 W, H, D = 0.42, 0.13, 0.22
 TEX = {k: os.path.join(OUT, f"tex_{k}.png") for k in ("case", "front", "label")}
-K.tex_noise(TEX["case"], (0.50, 0.49, 0.44), (0.62, 0.60, 0.54), (3, 6, 12, 32, 64), [1, .6, .4, .3, .3], specks=0.002, speck_col=(0.2, 0.18, 0.15))
+K.tex_noise(TEX["case"], (0.36, 0.35, 0.31), (0.47, 0.45, 0.40), (3, 6, 12, 32, 64), [1, .6, .4, .3, .3], specks=0.002, speck_col=(0.2, 0.18, 0.15))
 
 def save_front(path, w=1024, h=320):
     pxm = w / W
     n = fbm(1024, (3, 6, 12, 24, 64), [1, .6, .4, .3, .2])[:h, :w]
-    col = np.array([0.52, 0.51, 0.46])[None, None] * (0.9 + 0.12 * n)[..., None]
+    col = np.array([0.40, 0.39, 0.35])[None, None] * (0.9 + 0.12 * n)[..., None]
     img = Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).convert("RGB")
     d = ImageDraw.Draw(img)
     def X(x): return (x + W / 2) * pxm

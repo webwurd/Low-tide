@@ -23,7 +23,7 @@ K.tex_fabric(TEX["pillow"], (0.84, 0.82, 0.74), 110, 0.08)
 
 def save_quilt(path, size=512):
     """Patchwork of faded squares, hand-stitched seams, a wine-dark border, a worn patch."""
-    pal = [(0.20, 0.26, 0.34), (0.42, 0.20, 0.17), (0.60, 0.55, 0.45), (0.26, 0.33, 0.29), (0.48, 0.38, 0.22), (0.28, 0.23, 0.30)]
+    pal = [(0.18, 0.22, 0.29), (0.34, 0.19, 0.17), (0.46, 0.43, 0.36), (0.22, 0.27, 0.24), (0.38, 0.31, 0.20), (0.24, 0.20, 0.25)]
     n = fbm(size, (3, 6, 12, 24), [1, .6, .4, .3])
     img = Image.new("RGB", (size, size)); d = ImageDraw.Draw(img)
     cells = 8; cs = size / cells

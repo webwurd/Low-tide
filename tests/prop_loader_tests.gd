@@ -75,6 +75,7 @@ static func run(t) -> void:
 	_radio(t)
 	_door(t)
 	_adopted(t)
+	_room(t)
 
 ## The Blender radio keeps its glowing dial and its separately turning parts.
 static func _radio(t) -> void:
@@ -130,6 +131,7 @@ const ADOPTED := {
 	"cassette_player": [Vector3(0.6, 0.25, 0.25), 0.0, ["Body", "Window", "Handle", "Key1", "Tape1"], ["RecordLamp"]],
 	"side_table": [Vector3(0.8, 0.85, 0.6), 0.0, ["Top", "Legs", "Frame"], []],
 	"curtain": [Vector3(0.7, 1.3, 0.1), -99.0, ["Cloth", "Rod"], []],
+	"cottage_room": [Vector3(8.7, 3.4, 6.7), -99.0, ["Floor", "Walls", "Wainscot", "RailSkirting", "Ceiling", "Beams", "WindowTrim", "Sashes", "WindowGlass", "WindowView"], []],
 	"door": [Vector3(1.3, 2.2, 0.25), 0.0, ["Frame", "Leaf", "Ironwork", "Handle"], []],
 	"crate": [Vector3(0.75, 0.5, 0.45), 0.0, ["Crate", "Logs", "RopeHandles"], []],
 	"oilskin": [Vector3(0.65, 0.95, 0.35), -99.0, ["Coat", "Peg"], []],
@@ -164,7 +166,7 @@ static func _adopted(t) -> void:
 				tris += int((m.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3)
 		var sz: Vector3 = spec[0]
 		t.ok(box.size.x <= sz.x and box.size.y <= sz.y and box.size.z <= sz.z and (float(spec[1]) < -50.0 or absf(box.position.y - float(spec[1])) < 0.03), "%s: keeps its footprint and stands where the factory one did (%s)" % [name, box.size])
-		t.ok(tris <= 3300, "%s: within the hero triangle budget (%d)" % [name, tris])
+		t.ok(tris <= (7500 if name == "cottage_room" else 3300), "%s: within the hero triangle budget (%d)" % [name, tris])
 		var missing := []
 		for n in spec[2]:
 			if inst.find_child(n, true, false) == null:
@@ -175,3 +177,23 @@ static func _adopted(t) -> void:
 			var mat := gm.get_active_material(0) as ShaderMaterial if gm else null
 			t.ok(mat != null and float(mat.get_shader_parameter("emission_energy")) > 0.0, "%s: %s still glows" % [name, g])
 		inst.queue_free()
+
+## The cottage room shell as the game uses it: swapped in for the generated Room, window panes show the
+## game's own live window view, and nothing in the floor stands above y 0 (props rest on it).
+static func _room(t) -> void:
+	var cottage := (load("res://scenes/interiors/Cottage.tscn") as PackedScene).instantiate()
+	t.root.add_child(cottage)
+	PropLoader.apply_overrides(cottage)
+	var art := cottage.get_node_or_null("Room_art")
+	t.ok(art != null and not (cottage.get_node("Room") as Node3D).visible, "the cottage room is the Blender shell (Room_art), the generated one is hidden")
+	if art != null:
+		var view := art.find_child("WindowView", true, false) as MeshInstance3D
+		t.ok(view != null and view.get_active_material(0) == load("res://assets/materials/window_view.tres"), "the window panes use the game's own window_view material, so the live sky still shows")
+		var floor := art.find_child("Floor", true, false) as MeshInstance3D
+		var fb: AABB = floor.global_transform * floor.get_aabb()
+		t.ok(fb.end.y <= 0.001 and fb.end.y > -0.01, "the floorboards' tops sit at y 0 (%.4f) so every prop still rests on the floor" % fb.end.y)
+		var walls := art.find_child("Walls", true, false) as MeshInstance3D
+		var wb: AABB = walls.global_transform * walls.get_aabb()
+		t.ok(absf(wb.position.x + 4.3) < 0.02 and absf(wb.end.x - 4.3) < 0.02 and wb.end.y > 2.99 and wb.end.y < 3.01, "the walls enclose the factory 8 x 3 x 6 interior (%s)" % [wb])
+		t.ok(art.find_child("Sashes", true, false) != null and art.find_child("WindowTrim", true, false) != null, "windows have sashes and casings")
+	cottage.queue_free()

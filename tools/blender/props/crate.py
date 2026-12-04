@@ -27,7 +27,7 @@ try: f.set_variation_by_axes([800])
 except Exception: pass
 d.text((256, 256), "CASCO BAY", font=f, fill=(96, 70, 60), anchor="mm")
 img = Image.blend(Image.open(TEX["boards"]).convert("RGB"), img, 0.5); img.save(TEX["boards"])
-K.tex_noise(TEX["bark"], (0.55, 0.52, 0.47), (0.82, 0.80, 0.75), (4, 8, 24, 64), [1, .8, .5, .3], specks=0.01, speck_col=(0.15, 0.13, 0.12))   # birch bark, black lenticels
+K.tex_noise(TEX["bark"], (0.36, 0.33, 0.28), (0.58, 0.55, 0.48), (4, 8, 24, 64), [1, .8, .5, .3], specks=0.01, speck_col=(0.15, 0.13, 0.12))   # birch bark, black lenticels
 K.tex_wood(TEX["cut"], (0.55, 0.42, 0.28), (0.72, 0.58, 0.40), 5)
 M_BOARD = mat_image("Boards", TEX["boards"], 0.85)
 M_BARK = mat_image("BirchBark", TEX["bark"], 0.9)
