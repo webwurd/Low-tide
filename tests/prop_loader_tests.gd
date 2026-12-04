@@ -21,6 +21,9 @@ static func run(t) -> void:
 	t.ok(is_equal_approx((PropLoader.painterly_from(dull) as ShaderMaterial).get_shader_parameter("metallic"), 0.2), "a low metallic value is left as authored")
 	t.ok(m != null and (m.get_shader_parameter("albedo") as Color).is_equal_approx(Color(0.8, 0.6, 0.4)), "albedo colour carries over")
 	t.ok(m != null and (m.get_shader_parameter("emission_color") as Color).is_equal_approx(Color(1.0, 0.7, 0.3)) and is_equal_approx(m.get_shader_parameter("emission_energy"), 2.5), "emission carries over (lit dials and lamps keep glowing)")
+	var proj := StandardMaterial3D.new()
+	proj.resource_name = "project_window_view"
+	t.ok(PropLoader.painterly_from(proj) == load("res://assets/materials/window_view.tres"), "a GLB material named project_<name> becomes the game's own material (the live window view)")
 	var glass := StandardMaterial3D.new()
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	t.ok(PropLoader.painterly_from(glass) == glass, "transparent materials are left alone")

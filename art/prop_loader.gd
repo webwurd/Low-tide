@@ -32,6 +32,7 @@ static func _repaint(n: Node, mat: Material) -> void:
 
 const PROP_SHADER := "res://art/painterly_prop.gdshader"
 static var _prop_shader: Shader
+const PROJECT_PREFIX := "project_"
 ## Light-model settings for authored props, so they keep the look they have in
 ## Blender (the shared defaults wrap the light and add a broad sheen that washes them out),
 ## and a cap on metallic: with no reflection probe a fully metallic brass reads black.
@@ -41,6 +42,12 @@ static var prop_look := {"wrap": 0.3, "shadow_fill": 0.5, "rim_strength": 0.3, "
 ## albedo colour + texture, metallic, roughness, emission (colour, energy, texture)
 ## and vertex colour. Transparent materials are left alone (the shader is opaque).
 static func painterly_from(src: Material) -> Material:
+	# A GLB material named "project_<name>" is the game's own res://assets/materials/<name>.tres
+	# (the live window view, the room glass): the model only says where it goes.
+	if src != null and src.resource_name.begins_with(PROJECT_PREFIX):
+		var path := "res://assets/materials/%s.tres" % src.resource_name.trim_prefix(PROJECT_PREFIX)
+		if ResourceLoader.exists(path):
+			return load(path)
 	var b := src as BaseMaterial3D
 	if b == null or b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		return src
