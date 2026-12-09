@@ -53,24 +53,24 @@ def build(index):
     bmesh.ops.create_icosphere(bm, subdivisions=6, radius=1.0)
     co = np.array([vt.co[:] for vt in bm.verts])
     # Broad lumpy form, then chiselled planes (smooth-clamped so edges are soft, not razor).
-    co *= (1.0 + 0.22 * fbm3(co, 1.1, 3, v["seed"]))[:, None]
+    co *= (1.0 + 0.28 * fbm3(co, 1.0, 3, v["seed"]))[:, None]
     for c in range(v["cuts"]):
         nrm = np.array([rs.uniform(-1, 1), rs.uniform(-0.5, 1), rs.uniform(-1, 1)]); nrm /= np.linalg.norm(nrm)
-        d = rs.uniform(0.50, 0.80)
+        d = rs.uniform(0.42, 0.74)
         over = co @ nrm - d
-        k = 0.018
+        k = 0.006
         co -= np.outer(0.5 * (over + np.sqrt(over ** 2 + k * k)), nrm)
     # Strata: shallow ledges along a tilted axis; one deeper crack on the cracked variants.
     ax = np.array([rs.uniform(-0.3, 0.3), 1.0, rs.uniform(-0.3, 0.3)]); ax /= np.linalg.norm(ax)
     q = co @ ax * 7.0 + fbm3(co, 1.6, 2, v["seed"] + 3) * 1.8
     ledge = np.abs(((q % 1.0) - 0.5) * 2)                       # 0 at a ledge line
-    co *= (1.0 - v["strata"] * (1 - np.clip(ledge * 4, 0, 1)))[:, None]
-    if index in (1, 4):
+    co *= (1.0 - v["strata"] * 3.0 * (1 - np.clip(ledge * 3, 0, 1)))[:, None]
+    if index in (0, 1, 4):
         cn = np.array([0.8, 0.1, 0.6]); cn /= np.linalg.norm(cn)
         dist = np.abs(co @ cn - 0.05 + 0.08 * fbm3(co, 3, 2, 9))
-        co *= (1.0 - 0.07 * np.clip(1 - dist / 0.035, 0, 1))[:, None]
+        co *= (1.0 - 0.10 * np.clip(1 - dist / 0.04, 0, 1))[:, None]
     # Fine chip noise, then squash, then a flat foot.
-    co += 0.012 * np.stack([fbm3(co, 7, 2, s) for s in (21, 22, 23)], 1)
+    co += 0.02 * np.stack([fbm3(co, 7, 2, s) for s in (21, 22, 23)], 1)
     co *= np.array(v["squash"])
     co[:, 1] = np.maximum(co[:, 1], BASE_Y)
     for vt, p in zip(bm.verts, co):
@@ -96,17 +96,17 @@ def build(index):
         y = vt.co.y
         n = fbm3(p[None] * 1.0, 2.2, 3, v["seed"] + 5)[0]
         n2 = fbm3(p[None] * 1.0, 5.0, 2, v["seed"] + 9)[0]
-        c = np.array([0.80, 0.78, 0.76])                                   # dry granite, a touch below the texture
+        c = np.array([0.68, 0.66, 0.65])                                   # dry granite, a touch below the texture
         # Contact darkening at the foot.
         ao = 0.62 + 0.38 * smoothstep(BASE_Y, BASE_Y + 0.35, y)
         # Barnacle line: pale crust band with a broken edge.
         edge_b = bar_top + 0.05 * n
         if y < edge_b:
             t = smoothstep(wet_top - 0.04 + 0.04 * n2, wet_top + 0.05, y)
-            c = c * (1 - t) + np.array([1.0, 0.98, 0.93]) * t * 1.0
+            c = c * (1 - t) + np.array([1.0, 0.98, 0.92]) * t * 1.0
         # Tide-wet band: dark slate-blue.
         wet = 1.0 - smoothstep(wet_top - 0.10, wet_top + 0.05 * n2 + 0.02, y)
-        c = c * (1 - wet) + np.array([0.30, 0.38, 0.46]) * wet
+        c = c * (1 - wet) + np.array([0.22, 0.30, 0.40]) * wet
         # Lichen on upward faces, in patches.
         lich = smoothstep(0.30, 0.75, nrm.y) * smoothstep(0.05, 0.45, n + 0.25 * n2) * smoothstep(wet_top + 0.12, wet_top + 0.35, y)
         c = c * (1 - 0.8 * lich) + np.array([0.66, 0.74, 0.50]) * 0.8 * lich
