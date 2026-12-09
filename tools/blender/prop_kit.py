@@ -96,13 +96,19 @@ def tex_paper(path, tint=(0.92, 0.88, 0.76), size=512):
 
 # ---------------------------------------------------------------- materials and geometry
 
-def mat_image(name, path, rough=0.7, metal=0.0, emit_path=None, emit_strength=1.0):
+def mat_image(name, path, rough=0.7, metal=0.0, emit_path=None, emit_strength=1.0, vcol=None):
     """Image-textured material. emit_path: a second image that glows (a lit dial); same UVs."""
     m = bpy.data.materials.new(name); m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
     t = m.node_tree.nodes.new("ShaderNodeTexImage")
     t.image = bpy.data.images.load(path); t.image.pack()
     m.node_tree.links.new(t.outputs["Color"], b.inputs["Base Color"])
+    if vcol:     # multiply the texture by a vertex colour layer: the glTF exporter then writes it as COLOR_0
+        a = m.node_tree.nodes.new("ShaderNodeVertexColor"); a.layer_name = vcol
+        mx = m.node_tree.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"
+        mx.inputs["Factor"].default_value = 1.0
+        m.node_tree.links.new(t.outputs["Color"], mx.inputs["A"]); m.node_tree.links.new(a.outputs["Color"], mx.inputs["B"])
+        m.node_tree.links.new(mx.outputs["Result"], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
     if emit_path:
         e = m.node_tree.nodes.new("ShaderNodeTexImage")
@@ -339,7 +345,8 @@ def export_glb(name):
     bpy.ops.object.select_all(action="SELECT")
     path = os.path.join(OUT, name + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True,
-                              export_materials="EXPORT", export_image_format="AUTO")
+                              export_materials="EXPORT", export_image_format="AUTO",
+                              export_vertex_color="MATERIAL", export_active_vertex_color_when_no_material=False)
     tris = 0
     for o in bpy.data.objects:
         if o.type == "MESH":
@@ -349,3 +356,47 @@ def export_glb(name):
             o.to_mesh_clear()
     print("EXPORTED", path, os.path.getsize(path), "bytes,", tris, "triangles")
     return path
+
+
+# ---------------------------------------------------------------- organic helpers (rocks, plants)
+def noise3(pts, freq=1.0, seed=0):
+    """Smooth 3D value noise in -1..1 for an (N, 3) array of points (lattice hash + smoothstep)."""
+    p = np.asarray(pts, np.float64) * freq
+    i = np.floor(p).astype(np.int64); f = p - i
+    f = f * f * (3 - 2 * f)
+    def h(ix, iy, iz):
+        n = (ix * 374761393 + iy * 668265263 + iz * 2147483647 + seed * 1274126177) & 0xFFFFFFFF
+        n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+        return ((n ^ (n >> 16)) & 0xFFFF) / 32767.5 - 1.0
+    out = 0.0
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                w = (f[:, 0] if dx else 1 - f[:, 0]) * (f[:, 1] if dy else 1 - f[:, 1]) * (f[:, 2] if dz else 1 - f[:, 2])
+                out = out + w * h(i[:, 0] + dx, i[:, 1] + dy, i[:, 2] + dz)
+    return out
+
+def fbm3(pts, freq=1.0, octaves=4, seed=0):
+    out = 0.0; amp = 1.0; tot = 0.0
+    for o in range(octaves):
+        out = out + amp * noise3(pts, freq * 2 ** o, seed + o * 17); tot += amp; amp *= 0.5
+    return out / tot
+
+def decimate(bm, ratio):
+    """Collapse-decimate a bmesh through a temporary mesh object (keeps hard shapes, drops flat detail)."""
+    me = bpy.data.meshes.new("tmp"); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new("tmp", me); bpy.context.scene.collection.objects.link(ob)
+    m = ob.modifiers.new("d", "DECIMATE"); m.ratio = ratio
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.modifier_apply(modifier="d")
+    out = bmesh.new(); out.from_mesh(ob.data)
+    bpy.data.objects.remove(ob); bpy.data.meshes.remove(me)
+    return out
+
+def vcolors(bm, fn, name="Col"):
+    """Write a vertex colour layer: fn(vertex, normal) -> (r, g, b) linear, 0..1."""
+    lay = bm.loops.layers.float_color.get(name) or bm.loops.layers.float_color.new(name)
+    for f in bm.faces:
+        for l in f.loops:
+            c = fn(l.vert, l.vert.normal)
+            l[lay] = (c[0], c[1], c[2], 1.0)
