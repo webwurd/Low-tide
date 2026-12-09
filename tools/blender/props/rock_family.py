@@ -25,15 +25,15 @@ BASE_Y = -0.32
 
 def save_granite(path, size=512):
     r = K.rng
-    n = K.fbm(size, (3, 6, 12, 24, 48, 96), [1, .8, .6, .4, .3, .2])
-    base = np.array([0.36, 0.35, 0.35])
-    pink = np.array([0.46, 0.41, 0.39])
-    t = np.clip((n - 0.35) * 2.0, 0, 1)[..., None]
+    n = K.fbm(size, (64, 96, 128), [1, .8, .6])   # grain only: low frequencies would show the tile edges
+    base = np.array([0.34, 0.35, 0.36])
+    pink = np.array([0.47, 0.41, 0.39])
+    t = np.clip((n - 0.3) * 2.0, 0, 1)[..., None]
     col = base * (1 - t) + pink * t
     # Dark mica speckle and pale feldspar grains.
     sp = r.random((size, size)).astype(np.float32)
-    col[sp > 0.9] *= 0.62
-    col[sp < 0.035] *= 1.12
+    col[sp > 0.88] *= 0.5
+    col[sp < 0.05] *= 1.25
     img = Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))
     img.save(path)
 
@@ -52,14 +52,21 @@ def build(index):
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=6, radius=1.0)
     co = np.array([vt.co[:] for vt in bm.verts])
-    # Broad lumpy form, then chiselled planes (smooth-clamped so edges are soft, not razor).
-    co *= (1.0 + 0.28 * fbm3(co, 1.0, 3, v["seed"]))[:, None]
-    for c in range(v["cuts"]):
-        nrm = np.array([rs.uniform(-1, 1), rs.uniform(-0.5, 1), rs.uniform(-1, 1)]); nrm /= np.linalg.norm(nrm)
-        d = rs.uniform(0.42, 0.74)
-        over = co @ nrm - d
-        k = 0.006
-        co -= np.outer(0.5 * (over + np.sqrt(over ** 2 + k * k)), nrm)
+    # Glacier-rounded joint block: three roughly orthogonal joint sets clamp the sphere into a blocky
+    # form (soft edges), a few chamfer planes knock the corners, low lumps keep it from looking machined.
+    co *= (1.0 + 0.12 * fbm3(co, 1.0, 3, v["seed"]))[:, None]
+    yaw = rs.uniform(0, math.pi); tilt = rs.uniform(-0.25, 0.25), rs.uniform(-0.25, 0.25)
+    R = np.array(Matrix.Rotation(yaw, 3, "Y") @ Matrix.Rotation(tilt[0], 3, "X") @ Matrix.Rotation(tilt[1], 3, "Z"))
+    soft = lambda over, k: 0.5 * (over + np.sqrt(over ** 2 + k * k))
+    for i in range(3):
+        n = R[:, i]
+        d = rs.uniform(0.58, 0.80)
+        for sgn in (1, -1):
+            dd = d * rs.uniform(0.85, 1.1)
+            co -= np.outer(soft(sgn * (co @ n) - dd, 0.02), sgn * n)
+    for c in range(max(2, v["cuts"] // 2)):
+        nrm = np.array([rs.uniform(-1, 1), rs.uniform(-0.2, 1), rs.uniform(-1, 1)]); nrm /= np.linalg.norm(nrm)
+        co -= np.outer(soft(co @ nrm - rs.uniform(0.55, 0.85), 0.012), nrm)
     # Strata: shallow ledges along a tilted axis; one deeper crack on the cracked variants.
     ax = np.array([rs.uniform(-0.3, 0.3), 1.0, rs.uniform(-0.3, 0.3)]); ax /= np.linalg.norm(ax)
     q = co @ ax * 7.0 + fbm3(co, 1.6, 2, v["seed"] + 3) * 1.8
@@ -90,13 +97,14 @@ def build(index):
             l[uv].uv = ((p.z, p.y) if a == 0 else (p.x, p.z) if a == 1 else (p.x, p.y))
             l[uv].uv = (l[uv].uv[0] * 1.3, l[uv].uv[1] * 1.3)
 
-    wet_top = BASE_Y + 0.38; bar_top = BASE_Y + 0.52
+    wet_top = BASE_Y + 0.42; bar_top = BASE_Y + 0.64
     def colour(vt, nrm):
         p = np.array(vt.co[:])
         y = vt.co.y
         n = fbm3(p[None] * 1.0, 2.2, 3, v["seed"] + 5)[0]
         n2 = fbm3(p[None] * 1.0, 5.0, 2, v["seed"] + 9)[0]
-        c = np.array([0.68, 0.66, 0.65])                                   # dry granite, a touch below the texture
+        drift = fbm3(p[None], 1.3, 2, v["seed"] + 11)[0]
+        c = np.array([0.68, 0.66, 0.65]) * (1.0 + 0.18 * drift * np.array([1.0, 0.2, -0.3]))                                   # dry granite, a touch below the texture
         # Contact darkening at the foot.
         ao = 0.62 + 0.38 * smoothstep(BASE_Y, BASE_Y + 0.35, y)
         # Barnacle line: pale crust band with a broken edge.
