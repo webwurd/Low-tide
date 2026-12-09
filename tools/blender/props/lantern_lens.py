@@ -27,38 +27,47 @@ def save_brass(path, size=512):
 
 def save_iron(path, size=512):
     n = fbm(size, (3, 6, 12, 24, 48), [1, .7, .5, .3, .25])
-    col = np.array([0.10, 0.11, 0.12]) + np.array([0.12, 0.11, 0.10]) * n[..., None]
-    rust = fbm(size, (4, 8, 16), [1, .6, .4]) > 0.72
-    col[rust] = col[rust] * 0.4 + np.array([0.24, 0.11, 0.06]) * 0.6
+    col = np.array([0.07, 0.11, 0.095]) + np.array([0.05, 0.06, 0.05]) * n[..., None]
+    rust = fbm(size, (6, 12, 24, 48), [1, .7, .5, .3]) > 0.78
+    col[rust] = col[rust] * 0.35 + np.array([0.26, 0.12, 0.06]) * 0.65
+    col[rng.random((size, size)) > 0.998] = np.array([0.35, 0.3, 0.25])   # bare-metal chips
     Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).save(path)
 
 TB = os.path.join(OUT, "tex_brass.png"); TI = os.path.join(OUT, "tex_iron.png")
 save_brass(TB); save_iron(TI)
-M_BRASS = mat_image("WornBrass", TB, 0.4, 0.85)
-M_IRON = mat_image("PaintedIron", TI, 0.6, 0.35)
-M_GLASS = mat_glass("PrismGlass", (0.80, 0.92, 0.88), 0.14, 0.04)
+M_BRASS = mat_image("WornBrass", TB, 0.42, 0.5)
+M_IRON = mat_image("PaintedIron", TI, 0.65, 0.15)
+M_GLASS = mat_glass("PrismGlass", (0.72, 0.9, 0.82), 0.16, 0.03)
 
 def up(bm):
     for v in bm.verts:
         a, b, c = v.co; v.co = (a, c, b)
 
-SEG = 24
+SEG = 22
+
+def uv_cyl(bm, per_m=1.4):
+    """Wrap u round the Y axis, v up it, fixing the seam per face so nothing smears."""
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        us = [math.atan2(l.vert.co.z, l.vert.co.x) / (2 * math.pi) + 0.5 for l in f.loops]
+        ref = us[0]
+        for l, u in zip(f.loops, us):
+            while u - ref > 0.5: u -= 1
+            while ref - u > 0.5: u += 1
+            l[uv].uv = (u * 2.0, l.vert.co.y * per_m)
 
 # ------------------------------------------------------------ pedestal (cast iron)
 bm = bmesh.new()
 lathe(bm, [(0, 0.0), (0.46, 0.0), (0.46, 0.05), (0.43, 0.08), (0.43, 0.11), (0.30, 0.15), (0.24, 0.24),
            (0.22, 0.40), (0.25, 0.50), (0.30, 0.52), (0.30, 0.56), (0.40, 0.58), (0.40, 0.605), (0, 0.605)], SEG)
-up(bm); uv_round(bm, 0.46)
+up(bm); uv_cyl(bm)
 finish("Pedestal", bm, M_IRON, smooth=True)
 # Bolt heads round the plinth.
 bm = bmesh.new()
 for i in range(8):
     a = 2 * math.pi * (i + 0.5) / 8
     cyl(bm, 0.395 * math.cos(a), 0.395 * math.sin(a), 0.605, 0.622, 0.014, 6)
-up(bm)
-for v in bm.verts:   # cyl is built along z about the xy plane; up() swapped to y-up
-    pass
-uv_round(bm, 0.4)
+up(bm); uv_cyl(bm)
 finish("Bolts", bm, M_BRASS)
 
 # ------------------------------------------------------------ prism glass
@@ -72,7 +81,7 @@ def zone(y0, y1, r0, r1, n, flip=False):
         pts += [(ra, ya), (ra + 0.045, yb - 0.004)]
     return pts
 
-lower = zone(0.62, 0.98, 0.34, 0.40, 5)
+lower = zone(0.62, 0.98, 0.34, 0.40, 7)
 upper = [(r, 1.76 - (y - 0.62) + 0.62 - 0.02) for r, y in lower]       # mirror about the lens mid-height
 upper = [(r, 2.38 - y - 0.02) for r, y in lower][::-1]
 bull = []
@@ -83,8 +92,7 @@ prof = lower + [(0.455, 0.99)] + bull + [(0.455, 1.37)] + upper
 bm = bmesh.new()
 lathe(bm, prof, SEG)
 up(bm)
-# Inner skin so the thin glass reads as a shell from both sides.
-uv_round(bm, 0.5)
+uv_cyl(bm)
 finish("Prisms", bm, M_GLASS, smooth=True)
 
 # ------------------------------------------------------------ brass frame
@@ -113,7 +121,7 @@ for v in cb.verts:
 for f in cb.faces:
     bm.faces.new([me_verts[v.index] for v in f.verts])
 cb.free()
-uv_round(bm, 0.5)
+uv_cyl(bm)
 finish("Frame", bm, M_BRASS, smooth=True)
 
 K.export_glb("lantern_lens")
