@@ -81,6 +81,7 @@ func run() -> void:
 	ok(cfg.v("gamepad_input") == 1, "the gamepad setting survives a save/load round trip")
 	cfg.reset_defaults(["gamepad_input"])
 	cfg.refresh_pads()
+	m3.instant_start = true         # (the walk-in start has its own tests, test_14)
 	m3.new_game()
 	await _frames(3)
 	ok(not m3.player.locked and m3.started, "starting the game unlocks the player")

@@ -140,3 +140,7 @@ Replace the placeholder default font with something different and fresh. Decisio
 - **CI:** a GitHub Actions workflow using a Godot 4.4 headless container to run GUT and a Linux export smoke build.
 - **Playtest checklist per milestone:** cross the East bar at low tide and get swept on the rising tide (fade, dock, Clara line, −45 min); binocular rangefinder labels; dialogue while walking; gamepad-only full loop; Assist toggle; Deck framerate via Godot's monitor overlay.
 - **In this container:** install the Godot 4.4 headless Linux binary (if the network allows it) to run tests and a headless scene-load smoke test. Visual checks need your machine or a Deck.
+
+
+## Later: a proper cutscene workflow
+The walk-in start (PR "Game: walk-in start") is a makeshift, hand-timed cutscene: it is driven by a coroutine in `main.gd` with positions and durations written in code. It works, but it is awkward to tune and to reuse. Before more cutscenes (prologue crossing, endings, arrivals) a real workflow is wanted: keyframed shots as data, a preview and scrub tool, skip and reduce-motion handled in one place, and shared camera/hand/door rigs. Not started; noted by the project owner.
