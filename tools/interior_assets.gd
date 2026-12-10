@@ -53,6 +53,22 @@ static func _probe(root: Node, size: Vector3, centre: Vector3) -> void:
 	p.enable_shadows = false
 	root.add_child(p)
 
+## Bounce light for the room: a VoxelGI whose geometry voxels are baked once by tools/bake_interior_gi.gd
+## (tools/bake_interior_gi.sh) into <room>_gi.res. Lights stay dynamic, so the window light still follows the
+## clock and the stove still flickers; the bounce and colour bleed follow them. The data is kept across
+## scene regeneration when the file exists.
+static func _voxel_gi(root: Node, room: String, size: Vector3, centre: Vector3, subdiv: int) -> void:
+	var g := VoxelGI.new()
+	g.name = "VoxelGI"
+	g.position = centre
+	g.size = size
+	g.subdiv = subdiv
+	g.camera_attributes = null
+	var path := OUT + room.to_snake_case() + "_gi.res"
+	if ResourceLoader.exists(path):
+		g.data = load(path)
+	root.add_child(g)
+
 static func _window_light(root: Node, name: String, pos: Vector3, aim: Vector3) -> void:
 	var s := SpotLight3D.new()
 	s.name = name
@@ -196,6 +212,7 @@ static func _cottage() -> void:
 	_window_light(root, "WindowFront", Vector3(-1.6, 2.4, 3.5), Vector3(-0.6, 0.0, 0.2))
 	_window_light(root, "WindowWest", Vector3(-4.5, 2.4, -1.2), Vector3(-2.0, 0.0, -0.8))
 	_probe(root, size + Vector3(0.1, 0.1, 0.1), Vector3(0, size.y * 0.5, 0))
+	_voxel_gi(root, "Cottage", size + Vector3(0.2, 0.2, 0.2), Vector3(0, size.y * 0.5, 0), VoxelGI.SUBDIV_128)
 	SceneUtil.save_scene(root, OUT + "Cottage.tscn")
 
 # --- lighthouse watch room (round, r 2.55; door on +Z) ------------------------------------
@@ -253,6 +270,7 @@ static func _watch_room() -> void:
 	_light(root, "Fill", Vector3(0.0, 1.6, 0.8), Color("e0c09a"), 0.25, 5.0, false)
 	_window_light(root, "Window", Vector3(-2.4, 2.6, -2.4), Vector3(-0.2, 0.0, 0.2))
 	_probe(root, Vector3(r * 2.0 + 0.2, h + 0.1, r * 2.0 + 0.2), Vector3(0, h * 0.5, 0))
+	_voxel_gi(root, "WatchRoom", Vector3(r * 2.0 + 0.3, h + 0.2, r * 2.0 + 0.3), Vector3(0, h * 0.5, 0), VoxelGI.SUBDIV_128)
 	SceneUtil.save_scene(root, OUT + "WatchRoom.tscn")
 
 # --- lantern room (glazed, r 2.3) --------------------------------------------------------
@@ -311,4 +329,5 @@ static func _lantern_room() -> void:
 	day.add_to_group("window_light", true)
 	root.add_child(day)
 	_probe(root, Vector3(r * 2.0 + 0.2, 3.3, r * 2.0 + 0.2), Vector3(0, 1.6, 0))
+	_voxel_gi(root, "LanternRoom", Vector3(r * 2.0 + 0.3, 3.4, r * 2.0 + 0.3), Vector3(0, 1.6, 0), VoxelGI.SUBDIV_128)
 	SceneUtil.save_scene(root, OUT + "LanternRoom.tscn")

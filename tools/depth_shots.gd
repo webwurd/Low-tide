@@ -42,6 +42,9 @@ func _run() -> void:
 	var room: Node3D = (load("res://scenes/interiors/%s.tscn" % scene) as PackedScene).instantiate()
 	root.add_child(room)
 	PropLoader.apply_overrides(room)
+	if OS.get_environment("NOGI") == "1":
+		for g in room.find_children("*", "VoxelGI", true, false):
+			g.free()
 	if old:
 		for pr in room.find_children("*", "ReflectionProbe", true, false):
 			pr.free()

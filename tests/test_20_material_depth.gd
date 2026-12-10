@@ -25,3 +25,16 @@ func run() -> void:
 			ok(p.box_projection and p.interior, "%s probe is box-projected and interior (no sky)" % room)
 			ok(p.update_mode == ReflectionProbe.UPDATE_ONCE, "%s probe renders once" % room)
 		inst.free()
+
+	print("== material depth: baked interior GI")
+	for room in ["Cottage", "WatchRoom", "LanternRoom"]:
+		var inst: Node = (load("res://scenes/interiors/%s.tscn" % room) as PackedScene).instantiate()
+		var gis := inst.find_children("*", "VoxelGI", true, false)
+		ok(gis.size() == 1, "%s has one VoxelGI" % room)
+		if gis.size() == 1:
+			var g: VoxelGI = gis[0]
+			ok(g.data != null, "%s VoxelGI carries baked data (run tools/bake_interior_gi.sh)" % room)
+			ok(g.energy > 1.0, "%s GI carries the indoor ambient fill" % room)
+		var path := "res://scenes/interiors/%s_gi.res" % room.to_snake_case()
+		ok(FileAccess.get_file_as_bytes(path).size() < 10 * 1048576, "%s GI bake stays under 10 MB" % room)
+		inst.free()
