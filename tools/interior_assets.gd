@@ -228,7 +228,7 @@ static func _watch_room() -> void:
 	_place(root, "oilskin", Vector3(1.55, 1.75, 1.95), PI + 0.65, "Oilskin")
 	_place(root, "hand_lantern", Vector3(-1.6, 0.41, 1.45), 0.3, "HandLantern")
 	SceneUtil.body(root, "Furniture", [
-		[SceneUtil.box_shape(Vector3(0.95, 2.2, 0.95)), Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(-1.3, 1.1, -1.3))],
+		[SceneUtil.box_shape(Vector3(0.65, 2.2, 0.65)), Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(-1.3, 1.1, -1.3))],
 		[CylinderShape3D.new(), Transform3D(Basis(), Vector3(1.2, 1.0, -1.0))]])
 	_it(root, "weights", "Wind the clockwork weights", Vector3(-1.6, 1.2, -0.9), 2.4, 3.0, [weights])
 	_it(root, "stairs_up", "Climb to the lantern room", Vector3(1.4, 1.0, -0.6), 2.2, 0.0, [stair])

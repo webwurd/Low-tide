@@ -4,8 +4,8 @@ a winding crank on the right side.
 
     python tools/blender/props/clock_weights.py -- <outdir> [font.ttf]
 
-Origin: centre of the base on the floor, glass front faces +Z, 0.95 x 0.95 m, 2.35 m to the top of the wheel (same
-footprint as the factory model, so the placement and the collider stay). Separate nodes so the game can move them:
+Origin: centre of the base on the floor, glass front faces +Z, 0.62 x 0.62 m, 2.35 m to the top of the wheel (the factory
+model was 0.95 m square, far too big for a weight case; the collider in interior_assets.gd is 0.65). Separate nodes so the game can move them:
 WeightA, WeightB (pivot at the hanging eye), Wheel (pivot on its arbor), Crank (pivot on the winding shaft, turns
 about X). A brass nameplate sits on the door.
 """
@@ -209,6 +209,7 @@ def weight(name, wx, y0):
     bm = bmesh.new()
     prof = [(0.0, 0.0), (0.085, 0.0), (0.098, 0.025), (0.100, 0.05), (0.092, 0.07), (0.100, 0.10), (0.100, 0.30),
             (0.092, 0.33), (0.098, 0.35), (0.085, 0.375), (0.04, 0.39), (0.0, 0.39)]
+    prof = [(r * 1.35, z) for r, z in prof]                 # drums drawn fat: the case is slimmed 35% below
     w = bmesh.new(); lathe(w, prof, 16)
     merge(bm, w, lambda c: (c.x + wx, y0 + c.z, c.y))
     e = bmesh.new()
@@ -239,6 +240,14 @@ lathe(hd, [(0, -0.07), (0.020, -0.07), (0.030, -0.03), (0.030, 0.04), (0.020, 0.
 merge(bm, hd, lambda c: (0.76 + c.z, 1.1 + c.x, 0.2 + c.y))
 uv_box(bm, 2.0)
 finish("CrankHandle", bm, M_KNOB, smooth=True, pivot=(0.5, 1.3, 0.2))
+
+# A real weight cabinet is slim: narrow the whole thing to 65% across (x and z), keep the height.
+SLIM = 0.65
+for o in bpy.data.objects:
+    if o.type == "MESH":
+        o.location.x *= SLIM; o.location.y *= SLIM        # Blender x/y are glTF x/z
+        for v in o.data.vertices:
+            v.co.x *= SLIM; v.co.y *= SLIM
 
 for o in sorted(bpy.data.objects, key=lambda o: -len(o.data.polygons)):
     print("TRIS", o.name, sum(len(p.vertices) - 2 for p in o.data.polygons))

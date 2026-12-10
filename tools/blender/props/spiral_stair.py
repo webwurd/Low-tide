@@ -3,9 +3,10 @@ treads with a stiffening web, round iron balusters, a worn timber handrail follo
 
     python tools/blender/props/spiral_stair.py -- <outdir> [font.ttf]
 
-Origin: centre of the newel on the floor. 11 treads, 0.27 m rise, 0.52 rad turn per tread, treads reach r = 1.0 (same
-footprint as the factory model). The factory rail and balusters sat on the wrong side of the treads; here they stand on
-the tread rims. Treads, balusters and rail stop below the 3 m ceiling.
+Origin: centre of the newel on the floor. 11 treads, 0.27 m rise, 0.52 rad turn per tread, treads reach r = 0.75 (a real
+spiral is about 1.5 m across; the factory stair was 2 m with a 0.27 m rise). 17 treads at a 0.2 m rise: the top ones pass
+through the stairwell opening in the watch-room ceiling (y = 3.0) into the shaft above. The factory rail and balusters sat
+on the wrong side of the treads; here they stand on the tread rims.
 """
 import math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -16,8 +17,8 @@ OUT, FONT = K.args()
 K.begin(OUT, FONT)
 rng = K.rng
 
-STEPS, RISE, TURN = 11, 0.27, 0.52
-CEIL = 2.96
+STEPS, RISE, TURN = 17, 0.20, 0.52
+CEIL = 3.55
 
 # ------------------------------------------------------------ textures
 def save_tread(path, size=512):
@@ -71,7 +72,7 @@ def uv_cyl(bm, per_m=2.0, around=2.0):
 
 # ------------------------------------------------------------ newel: column, base flange, a collar under each tread
 bm = bmesh.new()
-lathe(bm, [(0, 0.0), (0.27, 0.0), (0.27, 0.03), (0.22, 0.05), (0.15, 0.10), (0.095, 0.16), (0.075, 0.2), (0.075, 3.0), (0.095, 3.02), (0, 3.04)], 20)
+lathe(bm, [(0, 0.0), (0.27, 0.0), (0.27, 0.03), (0.22, 0.05), (0.15, 0.10), (0.095, 0.16), (0.075, 0.2), (0.075, 3.7), (0.095, 3.72), (0, 3.74)], 20)
 up(bm); uv_cyl(bm)
 finish("Newel", bm, M_IRON, smooth=True)
 bm = bmesh.new()
@@ -84,8 +85,8 @@ uv_cyl(bm)
 finish("Collars", bm, M_IRON, smooth=True)
 
 # ------------------------------------------------------------ treads
-R0, R1 = 0.07, 1.0
-W0, W1 = 0.11, 0.19                               # half width at the newel and at the rim
+R0, R1 = 0.07, 0.75
+W0, W1 = 0.10, 0.17                               # half width at the newel and at the rim
 def tread(bm, a, y):
     """Trapezoidal plate with a stiffening web, laid at angle a (direction (cos a, sin a) in x,z)."""
     ca, sa = math.cos(a), math.sin(a)
@@ -112,7 +113,7 @@ uv_top(bm)
 finish("Treads", bm, M_TREAD, bevel=0.004)
 
 # ------------------------------------------------------------ balusters and handrail
-RB = 0.96
+RB = 0.71
 bm = bmesh.new()
 usable = [s for s in range(STEPS) if RISE * (s + 1) + 0.92 <= CEIL]
 for s in usable:

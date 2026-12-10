@@ -348,20 +348,44 @@ while y < R + 0.2:
     y += hgt
 finish_open("Flags", fb, M_FLAG)
 
-# ---------------------------------------------------------------- ceiling disc
+# ---------------------------------------------------------------- ceiling disc with the stairwell opening
+from mathutils.geometry import tessellate_polygon
+SX, SZ, SR = 1.2, -1.0, 0.85                     # stair centre (as placed in WatchRoom.tscn) and opening radius
 bm = bmesh.new()
-c = bm.verts.new((0, H, 0))
-rim = [bm.verts.new(((R - 0.1) * math.cos(2 * math.pi * k / NSEG), H, (R - 0.1) * math.sin(2 * math.pi * k / NSEG))) for k in range(NSEG)]
-for k in range(NSEG):
-    pts = (c, rim[k], rim[(k + 1) % NSEG])
-    face(bm, list(pts), [(p.co.z * 0.5 + 0.5, p.co.x * 0.25) for p in pts], (0, 0, 0))
+outer = [((R - 0.1) * math.cos(2 * math.pi * k / NSEG), (R - 0.1) * math.sin(2 * math.pi * k / NSEG)) for k in range(NSEG)]
+inner = [(SX + SR * math.cos(2 * math.pi * k / 24), SZ + SR * math.sin(2 * math.pi * k / 24)) for k in range(24)]
+tris = tessellate_polygon([[Vector((x, z, 0)) for x, z in outer], [Vector((x, z, 0)) for x, z in inner]])
+pts = outer + inner
+vv = [bm.verts.new((x, H, z)) for x, z in pts]
+for t in tris:
+    face(bm, [vv[i] for i in t], [(pts[i][1] * 0.5 + 0.5, pts[i][0] * 0.25) for i in t], (0, 0, 0))
 finish_open("Ceiling", bm, M_CEIL)
+
+# the shaft above: a plaster-lined well with a dark cap, so the stair disappears into it
+bm = bmesh.new()
+rows = (H, H + 0.7)
+sv = [[bm.verts.new((SX + SR * math.cos(2 * math.pi * k / 24), y, SZ + SR * math.sin(2 * math.pi * k / 24))) for k in range(24)] for y in rows]
+for k in range(24):
+    k2 = (k + 1) % 24
+    face(bm, [sv[0][k], sv[0][k2], sv[1][k2], sv[1][k]], [(k / 6, 0), ((k + 1) / 6, 0), ((k + 1) / 6, 0.4), (k / 6, 0.4)], (SX, H + 0.3, SZ))
+cap = [bm.verts.new((SX + SR * math.cos(2 * math.pi * k / 24), H + 0.7, SZ + SR * math.sin(2 * math.pi * k / 24))) for k in range(24)]
+cc = bm.verts.new((SX, H + 0.7, SZ))
+for k in range(24):
+    face(bm, [cc, cap[k], cap[(k + 1) % 24]], [(0.5, 0.5)] * 3, (SX, H, SZ))
+finish_open("Shaft", bm, M_PLASTER)
 
 # ---------------------------------------------------------------- beams
 bm = bmesh.new()
 for bz in (-1.2, 0.0, 1.2):
     half = math.sqrt(max(0.0, (R - 0.1) ** 2 - bz ** 2))
-    box(bm, 0, H - 0.11, bz, 2 * half + 0.1, 0.22, 0.17)
+    dz = SZ - bz
+    if abs(dz) < SR:                                           # this beam crosses the stairwell: stop it at the opening
+        gx = math.sqrt(SR ** 2 - dz ** 2)
+        x0, x1 = SX - gx, SX + gx
+        box(bm, (-half - 0.05 + x0) / 2, H - 0.11, bz, x0 + half + 0.05, 0.22, 0.17)
+        box(bm, (x1 + half + 0.05) / 2, H - 0.11, bz, half + 0.05 - x1, 0.22, 0.17)
+    else:
+        box(bm, 0, H - 0.11, bz, 2 * half + 0.1, 0.22, 0.17)
 uv_box(bm, 1.2)
 finish("Beams", bm, M_BEAM, bevel=0.022)
 
