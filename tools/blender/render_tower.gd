@@ -60,10 +60,9 @@ func _run() -> void:
 			continue
 		var p: Array = views[v]
 		cam.fov = 40 if v == "top" else 74
-		for n in ["ClockWeights", "ClockWeights_art"]:       # the weights case stands in front of the window
-			var cw := room.get_node_or_null(n)
-			if cw:
-				(cw as Node3D).visible = v != "window" or not (n == "ClockWeights_art")
+		var cw := room.find_child("ClockWeights_art", true, false)   # the weights case stands in front of the window
+		if cw:
+			(cw as Node3D).visible = v != "window"
 		cam.global_position = p[0]
 		cam.look_at(p[1], Vector3.UP if v != "top" else Vector3(0, 0, -1))
 		for i in 4: await process_frame
