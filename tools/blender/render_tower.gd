@@ -39,6 +39,8 @@ func _run() -> void:
 	var glb: String = a[2]
 	var views: Dictionary = VIEWS[scene_name]
 	var want: Array = a.slice(3) if a.size() > 3 else views.keys()
+	var lit: bool = want.has("lit")                     # "lit" among the views: light the lamp (mantle glows, glow light on)
+	want = want.filter(func(v): return v != "lit")
 	root.size = Vector2i(1280, 720)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -61,6 +63,19 @@ func _run() -> void:
 			if old:
 				(old as Node3D).visible = false
 		room.add_child(shell)
+	if lit:
+		var on: Material = load("res://assets/materials/lamp_lit.tres")
+		var off: Material = load("res://assets/materials/lamp_off.tres")
+		for mi in room.find_children("*", "MeshInstance3D", true, false):
+			var inst := mi as MeshInstance3D
+			if inst.mesh == null:
+				continue
+			for i in inst.mesh.get_surface_count():
+				if inst.get_surface_override_material(i) == off:
+					inst.set_surface_override_material(i, on)
+		var glow := room.get_node_or_null("LampGlow") as OmniLight3D
+		if glow:
+			glow.light_energy = 2.6
 	var cam := Camera3D.new(); root.add_child(cam); cam.current = true
 	for v in want:
 		if not views.has(v):
