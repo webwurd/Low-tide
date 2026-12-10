@@ -11,6 +11,7 @@ const SCENES := [
 	"res://scenes/island/Pier.tscn", "res://scenes/island/Wreck.tscn",
 	"res://scenes/island/SeaCave.tscn", "res://scenes/island/Rocks.tscn",
 	"res://scenes/island/Vegetation.tscn", "res://scenes/island/Horizon.tscn",
+	"res://scenes/island/Clutter.tscn",
 ]
 
 var beam_pivot: Node3D

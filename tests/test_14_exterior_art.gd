@@ -73,3 +73,17 @@ func run() -> void:
 	var sart: Node = sc.get_node_or_null("Model_art") if sc != null else null
 	ok(sgen != null and sart != null and not sgen.visible, "the sea cave GLB replaces the generated mesh")
 	ok(sc != null and sc.get_node_or_null("Buoy") != null and sc.get_node_or_null("UseBuoy") != null and sc.get_node_or_null("Body") != null, "the buoy, its interaction and the collision shapes are untouched")
+
+	print("== Exterior art: shore clutter")
+	var cl: Node = main.find_child("Clutter", true, false)
+	ok(cl != null, "the shore clutter scene is in the island")
+	if cl != null:
+		var swapped := 0; var placeholders := 0
+		for c in cl.get_children():
+			if c is MeshInstance3D and c.has_meta("prop"):
+				placeholders += 1
+				if cl.get_node_or_null(str(c.name) + "_art") != null and not (c as MeshInstance3D).visible:
+					swapped += 1
+		ok(placeholders >= 25 and swapped == placeholders, "every clutter item has its GLB swapped in (%d of %d)" % [swapped, placeholders])
+		var trap := cl.find_child("lobster_trap_*_art", true, false)
+		ok(trap != null and trap.find_child("Laths", true, false) != null, "a lobster trap carries its laths and heads")
