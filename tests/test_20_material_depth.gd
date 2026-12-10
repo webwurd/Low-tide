@@ -34,7 +34,7 @@ func run() -> void:
 		if gis.size() == 1:
 			var g: VoxelGI = gis[0]
 			ok(g.data != null, "%s VoxelGI carries baked data (run tools/bake_interior_gi.sh)" % room)
-			ok(g.energy > 1.0, "%s GI carries the indoor ambient fill" % room)
+			ok(g.data != null and g.data.energy > 1.0, "%s GI carries the indoor ambient fill" % room)
 		var path := "res://scenes/interiors/%s_gi.res" % room.to_snake_case()
 		ok(FileAccess.get_file_as_bytes(path).size() < 10 * 1048576, "%s GI bake stays under 10 MB" % room)
 		inst.free()
