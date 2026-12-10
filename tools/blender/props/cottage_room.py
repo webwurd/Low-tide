@@ -341,6 +341,214 @@ def framed(name, wall, uc, yc, w, h, mat, margin=0.045):
 framed("Chart", "back", 2.7, 1.95, 1.05, 0.78, M_CHART)
 framed("Print", "right", 0.4, 1.75, 0.55, 0.46, M_PRINT)
 
+
+# ================================================================ lived-in clutter (static, no colliders)
+from prop_kit import soft_box, uv_topdown, mat_glass
+CT = {k: os.path.join(OUT, f"tex_{k}.png") for k in ("news", "papers", "coir", "rubber", "chest", "canvas")}
+
+def save_news(path, w=512, h=640):
+    n = fbm(1024, (3, 6, 12, 32, 64), [1, .5, .4, .3, .2])[:h, :w]
+    col = np.array([0.80, 0.78, 0.70])[None, None] * (0.9 + 0.1 * n)[..., None]
+    img = Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).convert("RGB"); d = ImageDraw.Draw(img)
+    ink = (44, 42, 40)
+    d.text((w / 2, 46), "The Coast Courier", font=font(SERIF, 52, 700), fill=ink, anchor="mm")
+    d.line([20, 80, w - 20, 80], fill=ink, width=3)
+    d.text((w / 2, 118), "GALE WARNING FOR THE GULF", font=font(SANS, 24, 700), fill=ink, anchor="mm")
+    words = "tide wind supply boat harbour lobster catch fog horn weather schooner cove coast guard ferry storm light keeper island ledge".split()
+    for col_i in range(3):
+        x0 = 24 + col_i * 160
+        for row in range(30):
+            y = 150 + row * 15
+            ln = " ".join(rnd.choice(words) for _ in range(rnd.randint(3, 5)))
+            d.text((x0, y), ln, font=font(SANS, 11, 400), fill=(70, 68, 64))
+    img = img.filter(ImageFilter.GaussianBlur(0.4)); img.save(path)
+save_news(CT["news"])
+
+def save_papers(path, w=512, h=640):
+    n = fbm(1024, (3, 6, 12, 32), [1, .5, .4, .3])[:h, :w]
+    col = np.array([0.86, 0.83, 0.72])[None, None] * (0.9 + 0.1 * n)[..., None]
+    img = Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).convert("RGB"); d = ImageDraw.Draw(img)
+    ink = (34, 40, 78)
+    d.text((40, 44), "Radio check 09:00, ch. 16", font=font(SERIF, 38, 600), fill=ink)
+    lines = ["Supply boat held at the quay till Thursday.", "Glass falling since dawn, 29.4.", "Lens cleaned. Weights wound 07:40.",
+             "Need: lamp oil (2 gal), wicks, tea.", "Low water 07:30  0.2 m   High 13:42  4.2 m", "Mind the bar on the spring low."]
+    for i, ln in enumerate(lines):
+        d.text((40, 120 + i * 62), ln, font=font(SERIF, 32, 500), fill=ink)
+        d.line([34, 154 + i * 62, w - 34, 154 + i * 62], fill=(190, 182, 150), width=1)
+    img = img.filter(ImageFilter.GaussianBlur(0.4)); img.save(path)
+save_papers(CT["papers"])
+K.tex_noise(CT["coir"], (0.26, 0.20, 0.13), (0.42, 0.33, 0.21), (24, 48, 96, 128), [1, .8, .6, .4])
+K.tex_noise(CT["rubber"], (0.06, 0.08, 0.07), (0.13, 0.15, 0.12), (3, 6, 12, 32, 64), [1, .6, .4, .3, .3], specks=0.004, speck_col=(0.28, 0.28, 0.24))
+K.tex_wood(CT["chest"], (0.17, 0.12, 0.09), (0.26, 0.19, 0.14), 7, scuff=0.06, worn=(0.42, 0.34, 0.26))
+K.tex_fabric(CT["canvas"], (0.45, 0.40, 0.28), 100, 0.14)
+M_NEWS = mat_image("Newspaper", CT["news"], 0.9)
+M_PAPERS = mat_image("Papers", CT["papers"], 0.9)
+M_COIR = mat_image("Coir", CT["coir"], 0.98)
+M_RUBBER = mat_image("BootRubber", CT["rubber"], 0.5)
+M_CHEST = mat_image("ChestWood", CT["chest"], 0.7)
+M_CANVAS = mat_image("Canvas", CT["canvas"], 0.97)
+M_TIN = mat_plain("Tin", (0.30, 0.30, 0.28), 0.4, 0.8)
+M_STEEL = mat_plain("Steel", (0.34, 0.34, 0.33), 0.45, 0.9)
+M_HANDLE = mat_plain("AxeHandle", (0.30, 0.22, 0.14), 0.7, 0.0)
+M_JAR = mat_glass("JarGlass", (0.75, 0.85, 0.8), 0.25)
+M_SEAGLASS = mat_plain("SeaGlass", (0.25, 0.5, 0.42), 0.2, 0.0)
+M_SEAGLASS2 = mat_plain("SeaGlassBlue", (0.2, 0.32, 0.55), 0.2, 0.0)
+M_PENCIL2 = mat_plain("PencilYellow", (0.62, 0.52, 0.18), 0.6, 0.0)
+M_ROPE = mat_plain("Rope", (0.36, 0.28, 0.17), 0.97, 0.0)
+M_SOU = mat_plain("Souwester", (0.42, 0.36, 0.14), 0.45, 0.0)
+
+def up(bm, s0, dx=0.0, dy=0.0, dz=0.0):
+    """Stand a z-axis lathe up along y and place it."""
+    for v in list(bm.verts)[s0:]:
+        a, b, c = v.co; v.co = (a + dx, c + dy, b + dz)
+
+def yaw(bm, s0, ang, cx, cz):
+    for v in list(bm.verts)[s0:]:
+        x, y, z = v.co.x - cx, v.co.y, v.co.z - cz
+        v.co.x = cx + x * math.cos(ang) + z * math.sin(ang); v.co.z = cz - x * math.sin(ang) + z * math.cos(ang)
+
+# Sea boots by the front door: one standing, one fallen over.
+bm = bmesh.new()
+def boot(cx, cz, ang, fallen=False):
+    s = len(bm.verts)
+    lathe(bm, [(0, 0.06), (0.052, 0.06), (0.056, 0.12), (0.052, 0.26), (0.06, 0.32), (0.066, 0.335), (0.052, 0.335), (0.0, 0.335)], 12)
+    up(bm, s)
+    s1 = len(bm.verts)
+    soft_box_local(bm, 0.0, 0.035, 0.07, 0.115, 0.07, 0.27, 2, 0.03)
+    box(bm, 0.0, 0.01, 0.065, 0.12, 0.02, 0.29)                                   # sole
+    box(bm, 0.0, 0.015, -0.055, 0.12, 0.03, 0.06)                                 # heel
+    for v in list(bm.verts)[s:]:
+        v.co.x, v.co.z = v.co.x, v.co.z
+    if fallen:
+        bmesh.ops.rotate(bm, verts=list(bm.verts)[s:], cent=(0, 0.06, 0), matrix=Matrix.Rotation(math.pi / 2, 3, "Z"))
+        bmesh.ops.translate(bm, verts=list(bm.verts)[s:], vec=(0, 0.062, 0))
+    yaw(bm, s, ang, 0.0, 0.0)
+    bmesh.ops.translate(bm, verts=list(bm.verts)[s:], vec=(cx, 0.0, cz))
+def soft_box_local(bm_, cx, cy, cz, sx, sy, sz, cuts, r):
+    b2 = bmesh.new(); soft_box(b2, cx, cy, cz, sx, sy, sz, cuts, r)
+    me = bpy.data.meshes.new("tmp"); b2.to_mesh(me); b2.free(); bm_.from_mesh(me); bpy.data.meshes.remove(me)
+boot(1.80, 2.62, 3.3)
+boot(2.02, 2.70, 3.0, True)
+uv_box(bm, 2.0); finish("SeaBoots", bm, M_RUBBER, smooth=True)
+
+# Coir doormat inside the door.
+bm = bmesh.new(); soft_box(bm, 2.4, 0.012, 2.28, 0.85, 0.024, 0.5, 3, 0.008, 0.002, 2)
+uv_topdown(bm, 2.4, 2.28, 1.0, 1.0); finish("DoorMat", bm, M_COIR, smooth=True)
+
+# Radio desk: a pile of notes, the pencil jar. Desk top y 0.785, desk centred x 2.7 z -2.58.
+bm = bmesh.new()
+for k, (dx, dz, a) in enumerate(((0.0, 0.0, 0.1), (0.015, 0.01, -0.25), (-0.01, -0.012, 0.5))):
+    s = len(bm.verts)
+    box(bm, 0, 0.0, 0, 0.21, 0.0022, 0.297)
+    for v in list(bm.verts)[s:]:
+        v.co.y += 0.7865 + k * 0.0026
+    yaw(bm, s, a, 0.0, 0.0)
+    bmesh.ops.translate(bm, verts=list(bm.verts)[s:], vec=(3.15 + dx, 0, -2.66 + dz))
+layer = bm.loops.layers.uv.verify()
+for f in bm.faces:
+    for l in f.loops:
+        p_ = l.vert.co; l[layer].uv = ((p_.x - 3.15) / 0.3 + 0.5, (p_.z + 2.66) / 0.4 + 0.5)
+finish("Notes", bm, M_PAPERS)
+bm = bmesh.new(); s = len(bm.verts)
+lathe(bm, [(0.0, 0.0), (0.036, 0.0), (0.038, 0.002), (0.038, 0.09), (0.035, 0.09), (0.035, 0.004), (0, 0.004)], 14); up(bm, s, 3.32, 0.785, -2.8)
+finish("PencilJar", bm, M_TIN, smooth=True)
+bm = bmesh.new()
+for k, (a, lean) in enumerate(((0.0, 0.1), (1.6, -0.14), (3.1, 0.2), (4.6, -0.05))):
+    tube(bm, [(3.32 + 0.012 * math.cos(a), 0.80, -2.8 + 0.012 * math.sin(a)), (3.32 + 0.012 * math.cos(a) + lean * 0.12, 0.92, -2.8 + 0.012 * math.sin(a))], 0.0035, 6)
+finish("Pencils", bm, M_PENCIL2)
+
+# Newspaper on the table (top y 0.765), folded and a little askew; a tin plate with a bread crust.
+bm = bmesh.new(); s = len(bm.verts)
+box(bm, 0, 0.7665, 0, 0.30, 0.003, 0.40)
+yaw(bm, s, 0.5, 0, 0); bmesh.ops.translate(bm, verts=list(bm.verts)[s:], vec=(0.66, 0, 0.62))
+layer = bm.loops.layers.uv.verify()
+for f in bm.faces:
+    for l in f.loops:
+        p_ = l.vert.co; q = (p_.x - 0.66, p_.z - 0.62)
+        l[layer].uv = ((q[0] * math.cos(0.5) - q[1] * math.sin(0.5)) / 0.30 + 0.5, (q[0] * math.sin(0.5) + q[1] * math.cos(0.5)) / 0.40 + 0.5)
+finish("Newspaper", bm, M_NEWS)
+bm = bmesh.new(); s = len(bm.verts)
+lathe(bm, [(0, 0), (0.085, 0), (0.1, 0.014), (0.098, 0.016), (0.08, 0.006), (0, 0.004)], 16); up(bm, s, 0.3, 0.765, 0.3)
+finish("TinPlate", bm, M_TIN, smooth=True)
+bm = bmesh.new(); soft_box(bm, 0.3, 0.784, 0.3, 0.09, 0.03, 0.05, 2, 0.012, 0.004, 3)
+finish("Crust", bm, mat_plain("Bread", (0.46, 0.30, 0.14), 0.9, 0.0), smooth=True)
+
+# By the stove: an axe leaning on the wall, a coal scuttle, tools hung on a rail.
+bm = bmesh.new()
+s = len(bm.verts); tube(bm, [(0.0, 0.0, 0.0), (0.0, 0.5, 0.0), (0.0, 0.92, 0.0)], 0.017, 6)
+bmesh.ops.rotate(bm, verts=list(bm.verts)[s:], cent=(0, 0, 0), matrix=Matrix.Rotation(0.2, 3, "Z"))
+bmesh.ops.translate(bm, verts=list(bm.verts)[s:], vec=(-3.9, 0.0, -0.95))
+finish("AxeHandle", bm, M_HANDLE, smooth=True)
+bm = bmesh.new()
+pts = [(0.0, 0.0), (0.12, -0.02), (0.15, 0.06), (0.12, 0.13), (0.0, 0.1)]
+lo = [bm.verts.new((-3.9 + 0.185 * 0.0 + x * 0.0 + 0.19 - 0.02 + (px * 0.9), 0.84 + py, -0.95 - 0.014)) for (px, py) in pts]
+hi = [bm.verts.new((-3.9 + 0.19 - 0.02 + (px * 0.9), 0.84 + py, -0.95 + 0.014)) for (px, py) in pts] if False else None
+bm.free()
+bm = bmesh.new()
+poly = [(-0.05, 0.84), (0.08, 0.80), (0.12, 0.88), (0.08, 0.97), (-0.05, 0.93)]
+A = [bm.verts.new((-3.9 + x, y, -0.95 - 0.012)) for x, y in poly]
+B = [bm.verts.new((-3.9 + x, y, -0.95 + 0.012)) for x, y in poly]
+bm.faces.new(B); bm.faces.new(A[::-1])
+for i in range(5):
+    bm.faces.new((A[i], A[(i + 1) % 5], B[(i + 1) % 5], B[i]))
+finish("AxeHead", bm, M_STEEL)
+bm = bmesh.new(); s = len(bm.verts)
+lathe(bm, [(0, 0), (0.15, 0), (0.17, 0.03), (0.2, 0.3), (0.22, 0.32), (0.0, 0.32)], 14); up(bm, s, -2.45, 0.0, -2.58)
+tube(bm, [(-2.65, 0.28, -2.58), (-2.45, 0.46, -2.58), (-2.25, 0.28, -2.58)], 0.008, 5)
+finish("CoalScuttle", bm, M_TIN, smooth=True)
+bm = bmesh.new()
+box(bm, -2.2, 1.55, -HZ + 0.015, 0.8, 0.03, 0.03)                                   # rail
+for k, x in enumerate((-2.5, -2.2, -1.9)):
+    box(bm, x, 1.50, -HZ + 0.03, 0.012, 0.04, 0.03)                                    # hooks
+tube(bm, [(-2.5, 1.48, -HZ + 0.045), (-2.5, 0.88, -HZ + 0.045)], 0.007, 5)             # poker
+tube(bm, [(-2.2, 1.48, -HZ + 0.045), (-2.2, 0.90, -HZ + 0.045)], 0.007, 5)             # shovel shaft
+box(bm, -2.2, 0.82, -HZ + 0.045, 0.1, 0.12, 0.006)                                      # shovel blade
+tube(bm, [(-1.9, 1.48, -HZ + 0.045), (-1.93, 0.95, -HZ + 0.045)], 0.006, 5)
+tube(bm, [(-1.9, 1.48, -HZ + 0.045), (-1.87, 0.95, -HZ + 0.045)], 0.006, 5)             # tongs
+finish("FireTools", bm, M_IRON)
+
+# A sea chest at the foot of the bed (long side along Z).
+bm = bmesh.new()
+box(bm, -1.62, 0.22, 0.0, 0.46, 0.34, 0.88)
+s = len(bm.verts); soft_box(bm, 0, 0, 0, 0.1, 0.1, 0.1, 0, 0.01)
+bm.free(); bm = bmesh.new()
+box(bm, -1.62, 0.22, 0.0, 0.46, 0.34, 0.88)
+box(bm, -1.62, 0.43, 0.0, 0.48, 0.07, 0.9)                                              # lid
+for z in (-0.3, 0.3):
+    box(bm, -1.62, 0.22, z, 0.485, 0.40, 0.05)                                          # iron-strapped bands drawn as wood battens
+uv_box(bm, 1.3); finish("SeaChest", bm, M_CHEST, bevel=0.005)
+bm = bmesh.new()
+box(bm, -1.62 + 0.232, 0.22, -0.3, 0.012, 0.40, 0.04); box(bm, -1.62 + 0.232, 0.22, 0.3, 0.012, 0.40, 0.04)
+box(bm, -1.62 + 0.241, 0.37, 0.0, 0.016, 0.06, 0.05)                                    # lock hasp
+box(bm, -1.62, 0.465, -0.3, 0.50, 0.006, 0.04); box(bm, -1.62, 0.465, 0.3, 0.50, 0.006, 0.04)
+finish("ChestIron", bm, M_IRON)
+bm = bmesh.new()
+for z in (-0.45, 0.45):
+    tube(bm, [(-1.62, 0.34, z + (0.03 if z > 0 else -0.03)), (-1.62, 0.40, z * 1.03), (-1.62, 0.34, z - (0.03 if z > 0 else -0.03))], 0.0, 4) if False else None
+tube(bm, [(-1.62 - 0.1, 0.4, 0.44), (-1.62, 0.46, 0.5), (-1.62 + 0.1, 0.4, 0.44)], 0.008, 5)
+tube(bm, [(-1.62 - 0.1, 0.4, -0.44), (-1.62, 0.46, -0.5), (-1.62 + 0.1, 0.4, -0.44)], 0.008, 5)
+finish("ChestHandles", bm, M_ROPE, smooth=True)
+
+# Sea-glass jar on the left window's stool (top at y 1.10, window centred z -1.2 on the x = -4 wall).
+bm = bmesh.new(); s = len(bm.verts)
+lathe(bm, [(0.0, 0.0), (0.04, 0.0), (0.043, 0.01), (0.043, 0.11), (0.032, 0.125), (0.032, 0.14), (0.028, 0.14), (0.028, 0.124), (0.0, 0.124)], 14)
+up(bm, s, -3.93, 1.10, -1.30)
+finish("SeaGlassJar", bm, M_JAR, smooth=True)
+bm = bmesh.new()
+for k in range(14):
+    a = rnd.uniform(0, 6.28); r_ = rnd.uniform(0, 0.025)
+    box(bm, -3.93 + r_ * math.cos(a), 1.108 + rnd.uniform(0, 0.07), -1.30 + r_ * math.sin(a), rnd.uniform(0.012, 0.022), 0.008, rnd.uniform(0.012, 0.022))
+finish("SeaGlass", bm, M_SEAGLASS)
+
+# A sou'wester on a peg beside the oilskin (front wall, x 0.95).
+bm = bmesh.new(); box(bm, 0.95, 1.85, HZ - 0.03, 0.03, 0.03, 0.06)
+finish("HatPeg", bm, M_RAIL)
+bm = bmesh.new(); s = len(bm.verts)
+lathe(bm, [(0.0, 0.0), (0.06, 0.0), (0.075, 0.03), (0.085, 0.07), (0.17, 0.05), (0.22, 0.03), (0.22, 0.02), (0.17, 0.034), (0.08, 0.052), (0.0, 0.052)], 16)
+up(bm, s, 0.95, 1.80, HZ - 0.10)
+bmesh.ops.rotate(bm, verts=list(bm.verts)[s:], cent=(0.95, 1.85, HZ - 0.06), matrix=Matrix.Rotation(-0.55, 3, "X"))
+finish("Souwester", bm, M_SOU, smooth=True)
+
 for o in sorted(bpy.data.objects, key=lambda o: -len(o.data.polygons)):
     print("TRIS", o.name, sum(len(p.vertices) - 2 for p in o.data.polygons))
 K.export_glb("cottage_room")

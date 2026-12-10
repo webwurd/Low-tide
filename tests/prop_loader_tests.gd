@@ -166,7 +166,7 @@ static func _adopted(t) -> void:
 				tris += int((m.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3)
 		var sz: Vector3 = spec[0]
 		t.ok(box.size.x <= sz.x and box.size.y <= sz.y and box.size.z <= sz.z and (float(spec[1]) < -50.0 or absf(box.position.y - float(spec[1])) < 0.03), "%s: keeps its footprint and stands where the factory one did (%s)" % [name, box.size])
-		t.ok(tris <= (7500 if name == "cottage_room" else 3300), "%s: within the hero triangle budget (%d)" % [name, tris])
+		t.ok(tris <= (12000 if name == "cottage_room" else 3300), "%s: within the hero triangle budget (%d)" % [name, tris])
 		var missing := []
 		for n in spec[2]:
 			if inst.find_child(n, true, false) == null:
