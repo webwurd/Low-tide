@@ -544,9 +544,9 @@ finish("SeaGlass", bm, M_SEAGLASS)
 bm = bmesh.new(); box(bm, 0.95, 1.85, HZ - 0.03, 0.03, 0.03, 0.06)
 finish("HatPeg", bm, M_RAIL)
 bm = bmesh.new(); s = len(bm.verts)
-lathe(bm, [(0.0, 0.0), (0.06, 0.0), (0.075, 0.03), (0.085, 0.07), (0.17, 0.05), (0.22, 0.03), (0.22, 0.02), (0.17, 0.034), (0.08, 0.052), (0.0, 0.052)], 16)
+lathe(bm, [(0.0, 0.0), (0.06, 0.0), (0.075, 0.03), (0.085, 0.07), (0.12, 0.05), (0.155, 0.03), (0.155, 0.02), (0.12, 0.034), (0.08, 0.052), (0.0, 0.052)], 16)
 up(bm, s, 0.95, 1.80, HZ - 0.10)
-bmesh.ops.rotate(bm, verts=list(bm.verts)[s:], cent=(0.95, 1.85, HZ - 0.06), matrix=Matrix.Rotation(-0.55, 3, "X"))
+bmesh.ops.rotate(bm, verts=list(bm.verts)[s:], cent=(0.95, 1.80, HZ - 0.10), matrix=Matrix.Rotation(-math.pi / 2 + 0.35, 3, "X"))   # crown out into the room, brim drooping
 finish("Souwester", bm, M_SOU, smooth=True)
 
 for o in sorted(bpy.data.objects, key=lambda o: -len(o.data.polygons)):

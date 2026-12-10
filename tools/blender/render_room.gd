@@ -15,6 +15,7 @@ const VIEWS := {
 	"top":    [Vector3(0.0, 8.5, 0.01), Vector3(0.0, 0.0, 0.0)],             # ceiling and beams hidden
 	"ne":     [Vector3(3.7, 2.3, -2.7), Vector3(-2.0, 0.8, 1.6)],             # back corner by the radio desk, looking at the door wall and window
 	"sw":     [Vector3(-3.7, 2.2, 2.7), Vector3(2.0, 0.9, -1.6)],
+	"entry":  [Vector3(0.9, 1.5, 0.9), Vector3(2.0, 0.6, 2.7)],               # the door corner: boots, doormat, oilskin, sou'wester
 }
 
 func _initialize() -> void:
