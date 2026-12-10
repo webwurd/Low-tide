@@ -66,3 +66,10 @@ func run() -> void:
 	var wart: Node = wk.get_node_or_null("Model_art") if wk != null else null
 	ok(wgen != null and wart != null and not wgen.visible, "the wreck GLB replaces the generated mesh")
 	ok(wk != null and wk.get_node_or_null("Canister") != null and wk.get_node_or_null("UseCanister") != null, "the canister and its interaction are untouched")
+
+	print("== Exterior art: sea cave GLB")
+	var sc: Node = main.find_child("SeaCave", true, false)
+	var sgen: MeshInstance3D = sc.get_node_or_null("Model") as MeshInstance3D if sc != null else null
+	var sart: Node = sc.get_node_or_null("Model_art") if sc != null else null
+	ok(sgen != null and sart != null and not sgen.visible, "the sea cave GLB replaces the generated mesh")
+	ok(sc != null and sc.get_node_or_null("Buoy") != null and sc.get_node_or_null("UseBuoy") != null and sc.get_node_or_null("Body") != null, "the buoy, its interaction and the collision shapes are untouched")
