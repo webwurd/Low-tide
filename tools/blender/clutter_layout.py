@@ -39,7 +39,12 @@ for (nm, lx, lz, yaw) in (("fish_crate", 2.4, 3.6, 0.2), ("fish_crate", 3.1, 3.5
     (x, z), cy = cottage(lx, lz); add(nm, x, z, None, cy + yaw, solid=((0.7, 0.3, 0.42) if nm == "fish_crate" else (0.58, 0.88, 0.58)))
 (x, z), cy = cottage(-4.4, -2.6); add("lobster_buoy", x, z, None, cy, lie=True, extra=0.07)
 (x, z), cy = cottage(-4.15, -2.4); add("lobster_buoy", x, z, None, cy + 1.2, lie=True, extra=0.07)
+# --- the working-station dressing: split firewood under a tarp against the east wall, a hose coiled by the porch, a hose on the pier
+(x, z), cy = cottage(4.35, -0.9); add("woodpile", x, z, None, cy + math.pi / 2, solid=(0.5, 0.95, 1.55))
+(x, z), cy = cottage(3.4, 3.9); add("hose_coil", x, z, None, cy + 0.6)
+add("hose_coil", 0.6, 24.6, PIER_TOP, 2.4)
 # --- north cove
+add("net_rack", -16.2, -48.6, None, 0.15, solid=(2.5, 1.7, 0.4))
 add("oil_drum", -15.2, -50.4, None, 0.0, solid=(0.58, 0.88, 0.58))
 add("fish_crate", -14.4, -50.7, None, 0.6, solid=(0.7, 0.3, 0.42))
 add("lobster_trap", -18.6, -51.2, None, 1.2, solid=(0.95, 0.42, 0.56))
