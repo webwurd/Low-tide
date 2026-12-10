@@ -1,4 +1,4 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import rock_family
-rock_family.build(3)
+import library_rock
+library_rock.build("rock_3", "Rock_6", spin=3.7)
