@@ -53,6 +53,12 @@ def save_wash(path, size=1024):
     v = np.linspace(0, 1, size)[:, None]
     damp = np.clip((v - 0.78) / 0.22, 0, 1) ** 1.3                            # bottom 22% of the image
     col = col * (1 - 0.30 * damp[..., None]) * (1 - 0.1 * damp[..., None] * np.array([1.0, 0.2, 1.0]))
+    # Right-hand strip (u > 0.82): wash weathered back to bare rubble, for the odd stone that has lost its coat.
+    x0 = int(size * 0.82)
+    rock = fbm(size, (3, 6, 12, 24, 64), [1, .8, .6, .4, .3])[:, x0:]
+    stone = np.array([0.50, 0.47, 0.42])[None, None] * (0.75 + 0.5 * rock)[..., None]
+    left = np.clip((fbm(size, (4, 9, 20), [1, .6, .4])[:, x0:] - 0.55) * 5, 0, 1)[..., None]
+    col[:, x0:] = stone * (1 - left) + col[:, x0:] * left                           # patches of wash still clinging on
     col = np.asarray(Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)), dtype=np.float32) / 255.0
     im = Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)); dd = ImageDraw.Draw(im)
     for _ in range(14):                                                       # hairline cracks
@@ -66,7 +72,7 @@ def save_wash(path, size=1024):
 def save_flag(path, size=1024):
     """Cool blue-grey granite for flagstones and dressed stone: soft mottling, a little fine grain, no popcorn."""
     n = fbm(size, (2, 4, 8, 16, 32, 96), [1, .8, .6, .4, .3, .25])
-    col = np.array([0.40, 0.42, 0.44])[None, None] + np.array([0.18, 0.17, 0.16])[None, None] * n[..., None]
+    col = np.array([0.42, 0.42, 0.41])[None, None] + np.array([0.19, 0.18, 0.16])[None, None] * n[..., None]
     vein = fbm(size, (3, 7), [1, .5])
     col *= (1 - 0.10 * np.clip((vein - 0.6) * 4, 0, 1))[..., None]
     col *= (0.96 + 0.08 * streaks(size, 40, 40))[..., None]
@@ -177,13 +183,19 @@ def split_span(a_start, span, wmin, wmax):
 
 # ---------------------------------------------------------------- wall: mortar wall + stone courses
 WY0, WY1 = 1.15, 2.45                           # window opening at the room face
-COURSES = ([PLINTH + i * (WY0 - PLINTH) / 3 for i in range(3)] + [WY0 + i * (WY1 - WY0) / 5 for i in range(5)]
-           + [WY1, WY1 + (H - 0.18 - WY1) / 2, H - 0.18])
+def split_h(y0, y1, n):
+    w = [rnd.uniform(0.75, 1.3) for _ in range(n)]
+    out, y = [y0], y0
+    for x in w[:-1]:
+        y += (y1 - y0) * x / sum(w); out.append(y)
+    return out
+COURSES = (split_h(PLINTH, WY0, 3) + [WY0 + i * (WY1 - WY0) / 5 for i in range(5)] + split_h(WY1, H - 0.18, 2) + [H - 0.18])
 RB = R + 0.022                                   # mortar plane: stones stand proud of it
-JB, JT = COURSES.index(WY0), COURSES.index(WY1)
 HOLE = (WK - 1, WK)
 
 bm = bmesh.new()
+COURSES = [0.0] + COURSES                         # mortar backs the plinth blocks too
+JB, JT = COURSES.index(WY0), COURSES.index(WY1)
 ring = [[bm.verts.new((RB * math.cos(2 * math.pi * k / NSEG), y, RB * math.sin(2 * math.pi * k / NSEG)))
          for y in COURSES] for k in range(NSEG)]
 for k in range(NSEG):
@@ -201,9 +213,10 @@ A_HOLE0 = 2 * math.pi * (WK - 1) / NSEG
 A_HOLE1 = 2 * math.pi * (WK + 1) / NSEG
 GAP = 0.009                                      # mortar joint half-width, metres
 
-def add_stone(bm, a0, a1, y0, y1, relief, patch):
+def add_stone(bm, a0, a1, y0, y1, relief, patch, base=RB, wavy=True):
     g = GAP / R
     a0 += g; a1 -= g; y0 += GAP; y1 -= GAP
+    jy = [rnd.uniform(-0.012, 0.012) if wavy else 0.0 for _ in range(4)]       # uneven, hand-laid course lines
     am, ym = (a0 + a1) / 2, (y0 + y1) / 2
     am += rnd.uniform(-0.12, 0.12) * (a1 - a0); ym += rnd.uniform(-0.12, 0.12) * (y1 - y0)
     cols, rows = (a0, am, a1), (y0, ym, y1)
@@ -211,9 +224,11 @@ def add_stone(bm, a0, a1, y0, y1, relief, patch):
     for j, y in enumerate(rows):
         row = []
         for i, a in enumerate(cols):
-            if i == 1 and j == 1:   r = RB - relief
-            elif i == 1 or j == 1:  r = RB - relief * rnd.uniform(0.38, 0.55)
-            else:                   r = RB - relief * rnd.uniform(0.0, 0.18)   # chipped, uneven corners
+            if i != 1 and j != 1:
+                y = rows[j] + jy[(j // 2) * 2 + i // 2]
+            if i == 1 and j == 1:   r = base - relief
+            elif i == 1 or j == 1:  r = base - relief * rnd.uniform(0.38, 0.55)
+            else:                   r = base - relief * rnd.uniform(0.0, 0.18)   # chipped, uneven corners
             row.append(bm.verts.new((r * math.cos(a), y, r * math.sin(a))))
         vs.append(row)
     u0, v0, du, dv = patch
@@ -224,20 +239,28 @@ def add_stone(bm, a0, a1, y0, y1, relief, patch):
                  [uvs[j][i], uvs[j][i + 1], uvs[j + 1][i + 1], uvs[j + 1][i]], (0, rows[0], 0))
 
 sb = bmesh.new()
-for j in range(len(COURSES) - 1):
+pb = bmesh.new()                                  # plinth: one course of big granite blocks, standing 0.05 proud
+for (a0, a1) in split_span(rnd.uniform(0, 6.28), 2 * math.pi, 0.35 / R, 0.9 / R):
+    add_stone(pb, a0, a1, 0.0, PLINTH, rnd.uniform(0.012, 0.03), (rnd.uniform(0, 0.75), rnd.uniform(0, 0.75), 0.2, 0.15), base=R - 0.03, wavy=False)
+finish_open("Plinth", pb, M_GRANITE)
+for j in range(1, len(COURSES) - 1):
     y0, y1 = COURSES[j], COURSES[j + 1]
     inside = JB <= j < JT
     if inside:
-        runs = split_span(A_HOLE1, 2 * math.pi - (A_HOLE1 - A_HOLE0), 0.30 / R, 0.72 / R)
+        runs = split_span(A_HOLE1, 2 * math.pi - (A_HOLE1 - A_HOLE0), 0.22 / R, 0.95 / R)
     else:
-        runs = split_span(rnd.uniform(0, 6.28), 2 * math.pi, 0.30 / R, 0.72 / R)
+        runs = split_span(rnd.uniform(0, 6.28), 2 * math.pi, 0.22 / R, 0.95 / R)
     for (a0, a1) in runs:
-        relief = rnd.uniform(0.022, 0.05) if (y1 - y0) > 0.2 else rnd.uniform(0.018, 0.035)
-        if j == 0:   v0 = rnd.uniform(0.0, 0.1)                       # damp foot: bottom of the texture
-        elif j == 1: v0 = rnd.uniform(0.1, 0.25)
+        relief = rnd.uniform(0.02, 0.065) if (y1 - y0) > 0.2 else rnd.uniform(0.018, 0.04)
+        at_hole = inside and (abs(a0 - A_HOLE1) < 1e-6 or abs(a1 - (A_HOLE0 + 2 * math.pi)) < 1e-6)
+        if j == 1:   v0 = rnd.uniform(0.0, 0.1)                       # damp foot: bottom of the texture
+        elif j == 2: v0 = rnd.uniform(0.1, 0.25)
         else:        v0 = rnd.uniform(0.3, 0.85)
-        patch = (rnd.uniform(0.0, 0.8), v0, 0.18, 0.11)
-        add_stone(sb, a0, a1, y0, y1, relief, patch)
+        if j >= 3 and rnd.random() < 0.13:                               # wash gone, bare rubble showing
+            patch = (0.83, rnd.uniform(0.35, 0.85), 0.16, 0.11)
+        else:
+            patch = (rnd.uniform(0.0, 0.62), v0, 0.18, 0.11)
+        add_stone(sb, a0, a1, y0, y1, relief, patch, wavy=not at_hole)
 finish_open("Stones", sb, M_WASH)
 
 # Splayed reveal: from the mortar-plane hole edge back to a flat glazing plane (plaster).
@@ -277,7 +300,6 @@ def revolve_open(name, prof, mat, vscale):
     bmesh.ops.reverse_faces(b, faces=b.faces)
     finish_open(name, b, mat)
 
-revolve_open("Plinth", [(R + 0.015, 0.0), (R - 0.04, 0.02), (R - 0.05, 0.27), (R - 0.02, 0.31), (R + 0.01, PLINTH)], M_GRANITE, 0.8)
 revolve_open("Cove", [(R, H - 0.18), (R - 0.02, H - 0.12), (R - 0.07, H - 0.05), (R - 0.10, H)], M_PLASTER, 1.0)
 
 # ---------------------------------------------------------------- floor: grout disc + flags laid in running bond
@@ -341,7 +363,7 @@ for bz in (-1.2, 0.0, 1.2):
     half = math.sqrt(max(0.0, (R - 0.1) ** 2 - bz ** 2))
     box(bm, 0, H - 0.11, bz, 2 * half + 0.1, 0.22, 0.17)
 uv_box(bm, 1.2)
-finish("Beams", bm, M_BEAM, bevel=0.012)
+finish("Beams", bm, M_BEAM, bevel=0.022)
 
 # ---------------------------------------------------------------- granite: door surround, window sill and head, beam corbels
 bm = bmesh.new()
@@ -361,6 +383,15 @@ for bz in (-1.2, 0.0, 1.2):                      # corbels under each beam end
         box(bm, sx * (ex - 0.12), H - 0.30, bz, 0.30, 0.16, 0.26)
 uv_box(bm, 1.2)
 finish("Granite", bm, M_GRANITE, bevel=0.008)
+
+# ---------------------------------------------------------------- window iron stanchions in the reveal
+M_IRON = mat_plain("WroughtIron", (0.07, 0.07, 0.07), 0.6, 0.3)
+bi = bmesh.new()
+for u in (-0.17, 0.0, 0.17):
+    solid_into(bi, lambda b, u=u: box(b, u, (WY0 + WY1) / 2, 0.05, 0.02, WY1 - WY0 + 0.1, 0.02))
+solid_into(bi, lambda b: box(b, 0, WY0 + 0.45, 0.05, 0.56, 0.018, 0.018))          # one cross-bar
+uv_box(bi, 1.0)
+finish("Stanchions", bi, M_IRON)
 
 # ---------------------------------------------------------------- window sash, glass and live view
 bt = bmesh.new()
