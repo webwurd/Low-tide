@@ -27,6 +27,13 @@ func _initialize() -> void:
 	var fac: MeshInstance3D = null
 	if a[2] != "-":
 		fac = MeshInstance3D.new(); fac.mesh = load("res://assets/models/%s.res" % a[2]); root.add_child(fac)
+	# Optional extra generated mesh drawn glowing in both passes (e.g. the lighthouse lens core, which the game lights by material).
+	var extra := OS.get_environment("LM_EXTRA")
+	if extra != "":
+		var ex := MeshInstance3D.new(); ex.mesh = load("res://assets/models/%s.res" % extra)
+		var em := StandardMaterial3D.new(); em.albedo_color = Color(1.0, 0.72, 0.4); em.emission_enabled = true
+		em.emission = Color(1.0, 0.7, 0.35); em.emission_energy_multiplier = 2.0
+		ex.material_override = em; root.add_child(ex)
 	var sea_y := OS.get_environment("LM_SEA")
 	if sea_y != "":
 		var p := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(400, 400); p.mesh = pm

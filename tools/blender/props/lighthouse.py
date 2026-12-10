@@ -302,6 +302,30 @@ prism(bm, 0, 24.45, 0.46, 0.03, 0.2, 0.14)            # tail
 prism(bm, 0, 24.45, -0.47, 0.03, 0.12, 0.12)          # head
 finish("Vane", bm, M_IRON)
 
+# ---------------------------------------------------------------- lens: glass prism bands and brass frame around the glowing core
+# The game lights/darkens the separate 'Lens' core mesh (radius 0.66, y 19.2..20.8) by material, so the prisms and frame
+# live here and leave the core visible through clear glass.
+BRASS = mat_plain("Brass", (0.50, 0.38, 0.20), 0.45, 0.7)
+M_PRISM = mat_glass("PrismGlass", (0.85, 0.92, 0.90), 0.30, 0.08)
+fb = FaceBuilder()
+for (y0, y1) in ((19.36, 19.78), (19.78, 20.22), (20.22, 20.64)):
+    d = (y1 - y0) / 4.0
+    prof = [(0.72, y0)]
+    for j in range(4):
+        ya = y0 + j * d
+        prof += [(0.86, ya + d * 0.6), (0.72, ya + d)]
+    ylathe(fb, prof, 20, lambda kf, rr, y: (kf * 2, y * 2))
+finish("LensPrisms", fb.bm, M_PRISM, smooth=False, recalc=False)
+fb = FaceBuilder()
+ylathe(fb, [(0.55, 19.2), (0.92, 19.22), (0.96, 19.3), (0.96, 19.38), (0.7, 19.4), (0.7, 19.36)], 20, lambda kf, rr, y: (kf * 3, y))      # lower collar
+ylathe(fb, [(0.7, 20.64), (0.96, 20.66), (0.96, 20.74), (0.92, 20.8), (0.5, 20.9), (0.2, 21.05), (0.12, 21.3), (0.0, 21.3)], 20, lambda kf, rr, y: (kf * 3, y))  # crown and flue
+finish("LensFrame", fb.bm, BRASS, smooth=False, recalc=False)
+bm = bmesh.new()
+for i in range(8):
+    a = TAU * i / 8
+    prism(bm, 0.90 * math.sin(a), 20.02, 0.90 * math.cos(a), 0.035, 1.28, 0.05, yaw=a)
+finish("LensStruts", bm, BRASS)
+
 # ---------------------------------------------------------------- lightning conductor down the north (-Z) side
 bm = bmesh.new()
 pts = []
