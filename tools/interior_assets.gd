@@ -288,7 +288,7 @@ static func _lantern_room() -> void:
 	SceneUtil.body(root, "Furniture", [
 		[SceneUtil.box_shape(Vector3(1.3, 1.7, 1.3)), Transform3D(Basis(), Vector3(0, 0.85, 0))],
 		[SceneUtil.box_shape(Vector3(0.42, 0.5, 1.3)), Transform3D(Basis(Vector3.UP, -0.6), Vector3(-1.45, 0.25, 1.0))],
-		[SceneUtil.box_shape(Vector3(0.88, 1.4, 0.36)), Transform3D(Basis(Vector3.UP, atan2(1.35, 1.55)), Vector3(-1.35, 0.7, -1.55))]])
+		[SceneUtil.box_shape(Vector3(0.94, 0.56, 0.52)), Transform3D(Basis(Vector3.UP, atan2(1.35, 1.55)), Vector3(-1.35, 0.28, -1.55))]])
 	_it(root, "locker", "Open the keeper's locker", Vector3(-1.5, 1.1, -1.4), 1.8, 0.0, [locker], "tape_4")
 	_it(root, "lamp", "Light the lamp", Vector3(0.0, 1.2, 0.9), 2.2, 2.0, [lens, burner])
 	_it(root, "bench", "Sit and wait", Vector3(-1.0, 0.9, 1.2), 2.2, 0.0, [bench])
