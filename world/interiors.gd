@@ -87,6 +87,18 @@ func _process(_delta: float) -> void:
 func set_lamp(lit: bool) -> void:
 	lamp_glow.light_energy = 2.6 if lit else 0.0
 	lamp_mesh.material_override = _lamp_lit_mat if lit else _lamp_off_mat
+	# An authored burner (Burner_art, from lantern_burner.glb) keeps its brass and iron; only the surfaces PropLoader
+	# mapped to the game's lamp material (the mantle) swap between the off and lit materials.
+	var art := lamp_mesh.get_parent().get_node_or_null("Burner_art")
+	if art != null:
+		for mi in art.find_children("*", "MeshInstance3D", true, false):
+			var inst := mi as MeshInstance3D
+			if inst.mesh == null:
+				continue
+			for i in inst.mesh.get_surface_count():
+				var cur := inst.get_surface_override_material(i)
+				if cur == _lamp_off_mat or cur == _lamp_lit_mat:
+					inst.set_surface_override_material(i, _lamp_lit_mat if lit else _lamp_off_mat)
 
 ## Window panes show the current sky; daylight spills in through them.
 func set_outside(daylight: float, sky_top: Color, sky_horizon: Color, sea: Color) -> void:
