@@ -143,6 +143,7 @@ func apply(outdoors: bool, minute: float, dd: DayData) -> void:
 	if _indoors != 0:
 		_indoors = 0
 		env.background_mode = Environment.BG_SKY
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		env.fog_enabled = true
 		key_light.visible = true
@@ -237,6 +238,8 @@ func _apply_indoor(minute: float) -> void:
 		_indoors = 1
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color.BLACK
+		# Indoors the outdoor sky must not show in brass or varnish: the room's ReflectionProbe supplies reflections.
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.fog_enabled = false
 		key_light.visible = false

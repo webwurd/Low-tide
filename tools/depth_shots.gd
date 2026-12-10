@@ -32,7 +32,9 @@ func _run() -> void:
 	env.tonemap_white = 6.0
 	# The game keeps reflected_light_source = SKY indoors: the outdoor sky leaks into reflections.
 	var sky := Sky.new(); sky.sky_material = ProceduralSkyMaterial.new(); env.sky = sky
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# NOPROBE=1 reproduces the old game: no probes, outdoor sky in every reflection.
+	var old := OS.get_environment("NOPROBE") == "1"
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if old else Environment.REFLECTION_SOURCE_DISABLED
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.05
 	env.adjustment_saturation = 1.08
@@ -40,6 +42,9 @@ func _run() -> void:
 	var room: Node3D = (load("res://scenes/interiors/%s.tscn" % scene) as PackedScene).instantiate()
 	root.add_child(room)
 	PropLoader.apply_overrides(room)
+	if old:
+		for pr in room.find_children("*", "ReflectionProbe", true, false):
+			pr.free()
 	var cam := Camera3D.new(); root.add_child(cam); cam.current = true; cam.fov = 72
 	for v in want:
 		if not VIEWS.has(v):

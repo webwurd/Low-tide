@@ -1,0 +1,27 @@
+extends "res://tests/test_case.gd"
+## Material depth: surface response uniforms, per-interior reflection probes, indoor sky leak.
+
+func run() -> void:
+	print("== material depth: surface response shaders")
+	for path in ["res://art/painterly.gdshader", "res://art/painterly_prop.gdshader"]:
+		var sh: Shader = load(path)
+		var names := []
+		for u in sh.get_shader_uniform_list():
+			names.append(str(u["name"]))
+		for k in ["rough_contrast", "wear", "cavity", "damp_patch"]:
+			ok(names.has(k), "%s exposes %s" % [path.get_file(), k])
+	var floor_mat: ShaderMaterial = load("res://assets/materials/wood_floor.tres")
+	ok(float(floor_mat.get_shader_parameter("rough_contrast")) > 0.8, "the floor has strong roughness variation")
+	var fabric: ShaderMaterial = load("res://assets/materials/rug.tres")
+	ok(float(fabric.get_shader_parameter("rough_contrast")) < 0.4, "fabric stays matte")
+
+	print("== material depth: reflection probes")
+	for room in ["Cottage", "WatchRoom", "LanternRoom"]:
+		var inst: Node = (load("res://scenes/interiors/%s.tscn" % room) as PackedScene).instantiate()
+		var probes := inst.find_children("*", "ReflectionProbe", true, false)
+		ok(probes.size() == 1, "%s has one reflection probe" % room)
+		if probes.size() == 1:
+			var p: ReflectionProbe = probes[0]
+			ok(p.box_projection and p.interior, "%s probe is box-projected and interior (no sky)" % room)
+			ok(p.update_mode == ReflectionProbe.UPDATE_ONCE, "%s probe renders once" % room)
+		inst.free()
