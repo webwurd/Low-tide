@@ -33,7 +33,7 @@ def save_img(path, col):
 def save_wash(path, size=1024):
     """Fresh-looking lime wash over rubble: soft stone courses, brush streaks, damp at the foot. Tiles in u and v-safe."""
     W = size * 3                                                          # paint 3 tiles wide, blur, keep the middle: no seam
-    img = Image.new("RGB", (W, size), (226, 222, 210))
+    img = Image.new("RGB", (W, size), (196, 192, 180))
     d = ImageDraw.Draw(img)
     y = 0
     while y < size:
@@ -41,12 +41,12 @@ def save_wash(path, size=1024):
         x = -rnd.randint(0, 140)
         while x < W:
             w = rnd.randint(130, 280)
-            t = rnd.uniform(0.95, 1.04)
+            t = rnd.uniform(0.90, 1.05)
             tone = (int(228 * t), int(224 * t), int(212 * t))
-            d.rounded_rectangle([x + 5, y + 5, x + w - 5, y + hgt - 5], radius=26, fill=tone)
+            d.rounded_rectangle([x + 8, y + 8, x + w - 8, y + hgt - 8], radius=30, fill=tone)
             x += w
         y += hgt
-    img = img.filter(ImageFilter.GaussianBlur(6)).crop((size, 0, 2 * size, size))
+    img = img.filter(ImageFilter.GaussianBlur(5)).crop((size, 0, 2 * size, size))
     col = np.asarray(img, dtype=np.float32) / 255.0
     n = fbm(size, (2, 4, 8, 16, 48, 96), [1, .7, .5, .3, .2, .15])
     col *= (0.93 + 0.10 * n)[..., None]
@@ -228,7 +228,7 @@ Rb = {j: bm.verts.new(wp(BW, yb(j), DEPTH)) for j in range(JB, JT + 1)}
 Bm, Tm = bm.verts.new(wp(0, BY0, DEPTH)), bm.verts.new(wp(0, BY1, DEPTH))
 TO = wp(0, 1.8, 0.1)
 def rv(vs):
-    face(bm, vs, [(0, 0), (1, 0), (1, 1), (0, 1)], TO)
+    face(bm, vs, [(0.30, 0.50), (0.34, 0.50), (0.34, 0.54), (0.30, 0.54)], TO)   # a small clean patch of wash
 # NB: the window's "left" is the lower-index side (u negative runs towards smaller k via U_AX)
 for j in range(JB, JT):
     rv([ring[WK + 1][j], ring[WK + 1][j + 1], Lb[j + 1], Lb[j]])
