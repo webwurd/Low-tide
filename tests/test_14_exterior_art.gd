@@ -31,3 +31,17 @@ func run() -> void:
 			if str(c.name).ends_with("_art"):
 				tart = c
 	ok(tart != null and th != null and not th.visible, "the tender GLB replaces the generated hull")
+
+	print("== Exterior art: lighthouse tower GLB")
+	var lh: Node = main.find_child("Lighthouse", true, false)
+	var lgen: MeshInstance3D = lh.get_node_or_null("Model") as MeshInstance3D if lh != null else null
+	var lart: Node = lh.get_node_or_null("Model_art") if lh != null else null
+	ok(lgen != null and lart != null and not lgen.visible, "the lighthouse tower GLB replaces the generated mesh")
+	if lart != null:
+		var lb := AABB(); var first := true
+		for m in lart.find_children("*", "MeshInstance3D", true, false):
+			var bb2: AABB = (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
+			lb = bb2 if first else lb.merge(bb2)
+			first = false
+		ok(absf(lb.size.y - 26.3) < 1.5 and lb.size.x > 8.0 and lb.size.x < 9.6, "the tower GLB keeps the factory height and footprint: %s" % str(lb.size))
+	ok(lh != null and lh.get_node_or_null("BeamPivot") != null and lh.get_node_or_null("Door") != null, "beam pivot and door interactable are untouched")
