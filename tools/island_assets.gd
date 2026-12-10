@@ -642,5 +642,72 @@ static func _rocks() -> void:
 		var sph := SphereShape3D.new(); sph.radius = s * 0.75
 		shapes.append([sph, Transform3D(Basis(), pos)])
 		i += 1
+	_scree(root, shapes)
 	SceneUtil.body(root, "Body", shapes)
 	SceneUtil.save_scene(root, OUT + "Rocks.tscn")
+
+
+# --- scree and boulder clusters -----------------------------------------------------
+
+## Clusters of stones that break up the big smooth slopes: one large boulder with a skirt of smaller stones
+## tilted into the ground. Uses the six hand-picked rock models (assets/models/rock_N.glb, painterly re-skin),
+## as MultiMeshes per variant. Only the biggest stones get a collider. Separate RNG so the boulders above are unchanged.
+static func _scree(root: Node3D, shapes: Array) -> void:
+	var meshes: Array[Mesh] = []
+	for v in 6:
+		var path := "res://assets/models/rock_%d.glb" % v
+		if not ResourceLoader.exists(path):
+			return
+		var inst := (load(path) as PackedScene).instantiate()
+		var src: MeshInstance3D = inst.find_children("*", "MeshInstance3D", true, false)[0]
+		var m := (src.mesh as ArrayMesh).duplicate() as ArrayMesh
+		inst.free()
+		for i in m.get_surface_count():
+			m.surface_set_material(i, PropLoader.painterly_from(m.surface_get_material(i)))
+		ResourceSaver.save(m, SceneUtil.MODELS + "scree_%d.res" % v, ResourceSaver.FLAG_COMPRESS)
+		m.take_over_path(SceneUtil.MODELS + "scree_%d.res" % v)
+		meshes.append(m)
+	var rng := RandomNumberGenerator.new(); rng.seed = 7731
+	# centre x, centre z, big boulder scale, stone count, spread
+	var clusters := [
+		[-66.0, -4.0, 1.9, 16, 4.2], [-68.0, -14.0, 1.6, 14, 4.0], [-80.0, 2.0, 1.7, 12, 3.6], [-60.0, -9.0, 1.3, 12, 3.5],
+		[-72.0, 6.0, 1.4, 10, 3.2], [-82.0, -14.0, 1.5, 10, 3.4],
+		[44.0, 6.0, 1.4, 10, 3.2], [52.0, -8.0, 1.2, 10, 3.0], [-42.0, -6.0, 1.3, 9, 3.0], [30.0, 22.0, 1.2, 8, 2.8],
+	]
+	var buckets := {}
+	for c in clusters:
+		var big_n := 1 if float(c[2]) > 1.25 else 0
+		for k in int(c[3]) + big_n:
+			var big := k < big_n
+			var a := rng.randf() * TAU
+			var d := 0.0 if big else rng.randf_range(0.8, float(c[4])) * sqrt(rng.randf())
+			var x := float(c[0]) + cos(a) * d
+			var z := float(c[1]) + sin(a) * d
+			var h := Terrain.height(x, z)
+			if h < 0.7:
+				continue                                  # under water most of the tide
+			var sc := float(c[2]) if big else rng.randf_range(0.18, 0.62) * (1.2 - d / (float(c[4]) * 1.6))
+			var v := rng.randi() % 6
+			var tilt := Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25))
+			var basis := Basis.from_euler(tilt).scaled(Vector3(sc * rng.randf_range(0.9, 1.25), sc * rng.randf_range(0.7, 1.0), sc))
+			var xf := Transform3D(basis, Vector3(x, h + sc * 0.18, z))
+			if not buckets.has(v):
+				buckets[v] = []
+			buckets[v].append(xf)
+			if sc > 1.0:
+				var sph := SphereShape3D.new(); sph.radius = sc * 0.8
+				shapes.append([sph, Transform3D(Basis(), xf.origin)])
+	for v in buckets:
+		var xfs: Array = buckets[v]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = meshes[v]
+		mm.instance_count = xfs.size()
+		for i in xfs.size():
+			mm.set_instance_transform(i, xfs[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Scree%d" % v
+		mmi.multimesh = mm
+		mmi.visibility_range_end = 260.0
+		root.add_child(mmi)
+	print("    scree stones ", buckets.values().map(func(a): return a.size()))
