@@ -59,3 +59,10 @@ func run() -> void:
 			cfirst = false
 		ok(cb.size.x > 6.9 and cb.size.x < 8.2 and cb.size.z > 5.3 and cb.size.z < 7.0 and cb.size.y > 6.0 and cb.size.y < 7.2, "the cottage GLB keeps the factory footprint and height: %s" % str(cb.size))
 	ok(cot != null and cot.get_node_or_null("PorchLight") != null and cot.get_node_or_null("ChimneySmoke") != null, "porch light and chimney smoke are untouched")
+
+	print("== Exterior art: wreck GLB")
+	var wk: Node = main.find_child("Wreck", true, false)
+	var wgen: MeshInstance3D = wk.get_node_or_null("Model") as MeshInstance3D if wk != null else null
+	var wart: Node = wk.get_node_or_null("Model_art") if wk != null else null
+	ok(wgen != null and wart != null and not wgen.visible, "the wreck GLB replaces the generated mesh")
+	ok(wk != null and wk.get_node_or_null("Canister") != null and wk.get_node_or_null("UseCanister") != null, "the canister and its interaction are untouched")
