@@ -40,12 +40,19 @@ def build(name, fbx, size=2.0, spin=0.0):
     lichen_faces = {p.index for p in ob.data.polygons if "Green" in mats[p.material_index]}
     me = ob.data
     me.materials.clear()
-    m = K.mat_plain("Granite", GRANITE, 0.92, 0.0)
-    nt = m.node_tree; b = nt.nodes["Principled BSDF"]
-    a = nt.nodes.new("ShaderNodeVertexColor"); a.layer_name = "Col"
-    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs["Factor"].default_value = 1.0
-    mx.inputs["A"].default_value = (*GRANITE, 1.0)
-    nt.links.new(a.outputs["Color"], mx.inputs["B"]); nt.links.new(mx.outputs["Result"], b.inputs["Base Color"])
+    # The project's own tileable granite albedo (assets/textures/granite_albedo.png), box-projected, so the rocks share the
+    # breakup of the sea stacks and terrain rocks. All the large-scale colour (wet foot, barnacle line, lichen) is vertex colour.
+    from PIL import Image
+    tex = os.path.join(K.OUT, "granite_albedo.png")
+    Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "assets", "textures", "granite_albedo.png")).convert("RGB").resize((256, 256), Image.LANCZOS).save(tex, optimize=True)   # 256 px keeps the six GLBs small
+    m = K.mat_image("Granite", tex, rough=0.92, vcol="Col")
+    uvl = me.uv_layers.new(name="UV0")
+    for p in me.polygons:
+        n = p.normal; ax = max(range(3), key=lambda i: abs(n[i]))
+        for li in p.loop_indices:
+            w = ob.matrix_world @ me.vertices[me.loops[li].vertex_index].co
+            u, v = ((w.y, w.z) if ax == 0 else (w.x, w.z) if ax == 1 else (w.x, w.y))
+            uvl.data[li].uv = (u * 0.5, v * 0.5)
     me.materials.append(m)
     lay = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     height = (top - low) or 1.0
