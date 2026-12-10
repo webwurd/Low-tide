@@ -400,3 +400,51 @@ def timber_tex(path, dark, light, size=512, freq=22.0):
     checks = (fbm(size, (96, 192), [1, .6]) > 0.8) & (xs % 0.25 < 0.02)
     col[checks] *= 0.55
     _save_rgb(path, col)
+
+
+# ---------------------------------------------------------------- hand-wound faces and wrapping textures (lighthouse)
+class FaceBuilder:
+    """bmesh wrapper that shares vertices and flips each face to point along a wanted direction,
+    so open or revolved surfaces get correct normals without recalc_face_normals."""
+    def __init__(self):
+        self.bm = bmesh.new(); self.cache = {}; self.uv = self.bm.loops.layers.uv.verify()
+    def v(self, p):
+        k = (round(p[0], 4), round(p[1], 4), round(p[2], 4))
+        if k not in self.cache: self.cache[k] = self.bm.verts.new(p)
+        return self.cache[k]
+    def face(self, pts, uvs, want):
+        vs, us = [], []
+        for p, u in zip(pts, uvs):
+            vv = self.v(p)
+            if vs and vs[-1] is vv: continue
+            vs.append(vv); us.append(u)
+        if len(vs) > 1 and vs[0] is vs[-1]: vs.pop(); us.pop()
+        if len(set(vs)) < 3: return
+        n = Vector((0, 0, 0))
+        for i in range(len(vs)):
+            a = vs[i].co; b = vs[(i + 1) % len(vs)].co
+            n += Vector(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+        if n.dot(Vector(want)) < 0:
+            vs.reverse(); us.reverse()
+        try: f = self.bm.faces.new(vs)
+        except ValueError: return
+        for l in f.loops:
+            l[self.uv].uv = us[vs.index(l.vert)]
+
+def wrap_x(a):
+    """Make a 2-D array wrap seamlessly left-to-right (cross-fade with a half-rolled copy)."""
+    n = a.shape[1]; x = np.linspace(0, 1, n)
+    w = (1 - np.abs(2 * x - 1))[None, :]
+    if a.ndim == 3: w = w[..., None]
+    return a * w + np.roll(a, n // 2, 1) * (1 - w)
+
+def wrap_xy(a):
+    """Make a square array tile seamlessly in both directions."""
+    n = a.shape[0]; t = 1 - np.abs(2 * np.linspace(0, 1, n) - 1)
+    tx = t[None, :]; ty = t[:, None]
+    if a.ndim == 3: tx = tx[..., None]; ty = ty[..., None]
+    return (a * tx * ty + np.roll(a, n // 2, 1) * (1 - tx) * ty + np.roll(a, n // 2, 0) * tx * (1 - ty)
+            + np.roll(np.roll(a, n // 2, 0), n // 2, 1) * (1 - tx) * (1 - ty))
+
+def save_rgb(path, col):
+    _save_rgb(path, col)
