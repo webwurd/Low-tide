@@ -649,6 +649,19 @@ static func _rocks() -> void:
 
 # --- scree and boulder clusters -----------------------------------------------------
 
+## Distance from p to the two low-tide walking lines (east bar to the wreck stack, west bar to the echo cave).
+static func _route_dist(p: Vector2) -> float:
+	var east := [Vector2(18, 4), Vector2(25, 4), Vector2(45, 4.0 + sin(20.0 * 0.07) * 3.5), Vector2(65, 4.0 + sin(40.0 * 0.07) * 3.5), Vector2(74, 8)]
+	var west := [Vector2(-18, -4), Vector2(-30, -6.0 + cos(-5.0 * 0.08) * 3.0), Vector2(-50, -6.0 + cos(-25.0 * 0.08) * 3.0), Vector2(-66, -6.0 + cos(-41.0 * 0.08) * 3.0), Vector2(-71, -8)]
+	var best := 1e9
+	for route in [east, west]:
+		for i in route.size() - 1:
+			var a: Vector2 = route[i]; var b: Vector2 = route[i + 1]
+			var ab := b - a
+			var t := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+			best = minf(best, p.distance_to(a + ab * t))
+	return best
+
 ## Clusters of stones that break up the big smooth slopes: one large boulder with a skirt of smaller stones
 ## tilted into the ground. Uses the six hand-picked rock models (assets/models/rock_N.glb, painterly re-skin),
 ## as MultiMeshes per variant. Only the biggest stones get a collider. Separate RNG so the boulders above are unchanged.
@@ -688,6 +701,8 @@ static func _scree(root: Node3D, shapes: Array) -> void:
 			if h < 0.7:
 				continue                                  # under water most of the tide
 			var sc := float(c[2]) if big else rng.randf_range(0.25, 0.95) * (1.25 - d / (float(c[4]) * 1.7))
+			if sc > 0.7 and _route_dist(Vector2(x, z)) < 4.5:
+				continue                                  # keep the sandbar walking lines clear (the walk tests use them)
 			var v := rng.randi() % 6
 			var tilt := Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25))
 			var basis := Basis.from_euler(tilt).scaled(Vector3(sc * rng.randf_range(0.9, 1.25), sc * rng.randf_range(0.7, 1.0), sc))
