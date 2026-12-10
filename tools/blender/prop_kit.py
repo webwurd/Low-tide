@@ -309,9 +309,10 @@ def add_book(bm, cx, y0, cz, w, h, d, col, lean=0.0, yaw=0.0):
     m = Matrix.Translation((cx, y0, cz)) @ Matrix.Rotation(yaw, 4, "Y") @ Matrix.Rotation(lean, 4, "Z") @ Matrix.Translation((0, h / 2, 0))
     bmesh.ops.transform(bm, matrix=m, verts=res["verts"])
 
-def finish(name, bm, material, bevel=0.0, parent=None, pivot=None, smooth=None):
+def finish(name, bm, material, bevel=0.0, parent=None, pivot=None, smooth=None, recalc=True):
     """pivot: glTF-space point that becomes the object origin (needles, knobs, handsets turn about it)."""
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if recalc:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name)
     if pivot is not None:
         bmesh.ops.translate(bm, verts=bm.verts, vec=(-pivot[0], -pivot[1], -pivot[2]))
@@ -349,3 +350,53 @@ def export_glb(name):
             o.to_mesh_clear()
     print("EXPORTED", path, os.path.getsize(path), "bytes,", tris, "triangles")
     return path
+
+
+# ---------------------------------------------------------------- timber members (added for the exterior landmarks)
+def timber(bm, m, size, rnd, tile=2.5):
+    """Cube with transform m (unit cube -> member of dimensions `size`); the grain texture runs along
+    the member's longest axis (texture: grain down the image, e.g. timber_tex). rnd: random.Random."""
+    verts = bmesh.ops.create_cube(bm, size=1.0, matrix=m)["verts"]
+    inv = m.inverted()
+    uv = bm.loops.layers.uv.verify()
+    long_ax = max(range(3), key=lambda i: size[i])
+    off = rnd.random()
+    for f in {f for v in verts for f in v.link_faces}:
+        nl = inv.to_3x3() @ f.normal
+        ax = max(range(3), key=lambda i: abs(nl[i]))
+        for l in f.loops:
+            c = inv @ l.vert.co
+            if ax == long_ax:                      # end grain
+                o = [i for i in range(3) if i != long_ax]
+                l[uv].uv = (c[o[0]] * size[o[0]] * tile + off, c[o[1]] * size[o[1]] * tile)
+            else:
+                o = [i for i in range(3) if i != long_ax and i != ax][0]
+                l[uv].uv = (c[o] * size[o] * tile + off, c[long_ax] * size[long_ax] * 0.9 + off)
+    return verts
+
+def rbox(bm, cx, cy, cz, sx, sy, sz, rnd, yaw=0.0, roll=0.0, pitch=0.0, tile=2.5):
+    """timber() from a centre, size and small rotations (radians)."""
+    m = (Matrix.Translation((cx, cy, cz)) @ Matrix.Rotation(yaw, 4, "Y") @ Matrix.Rotation(roll, 4, "Z")
+         @ Matrix.Rotation(pitch, 4, "X") @ Matrix.Diagonal((sx, sy, sz, 1.0)))
+    return timber(bm, m, (sx, sy, sz), rnd, tile)
+
+def beam_between(bm, a, b, w, h, rnd, tile=2.5):
+    """Square member from point a to point b (braces, stays)."""
+    a = Vector(a); b = Vector(b); d = b - a; L = d.length
+    up = Vector((0, 0, 1)) if abs(d.normalized().z) < 0.9 else Vector((1, 0, 0))
+    z = d.normalized(); x = up.cross(z).normalized(); y = z.cross(x)
+    m = Matrix((x * w, y * h, z * L)).transposed().to_4x4()
+    m.translation = (a + b) / 2
+    timber(bm, m, (w, h, L), rnd, tile)
+
+def timber_tex(path, dark, light, size=512, freq=22.0):
+    """Silvered timber: fine grain down the image, pale salt streaks, a few dark weather checks."""
+    n_low = fbm(size, (2, 3, 5)); n_hi = fbm(size, (48, 96, 192), [1, .6, .35])
+    xs = np.linspace(0, 1, size, dtype=np.float32)[None, :].repeat(size, 0)
+    g = np.sin((xs * freq + n_low * 2.5) * math.pi) * 0.5 + 0.5
+    g = g * 0.4 + n_hi * 0.6
+    col = np.array(dark) + (np.array(light) - np.array(dark)) * g[..., None]
+    col = col * (0.85 + 0.3 * fbm(size, (4, 12, 40), [1, .6, .3])[..., None])
+    checks = (fbm(size, (96, 192), [1, .6]) > 0.8) & (xs % 0.25 < 0.02)
+    col[checks] *= 0.55
+    _save_rgb(path, col)
