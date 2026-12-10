@@ -276,7 +276,7 @@ static func _lantern_room() -> void:
 	var locker := _place(root, "locker", Vector3(-1.35, 0.0, -1.55), atan2(1.35, 1.55), "Locker")
 	_place(root, "hand_lantern", Vector3(-1.5, 0.49, 0.75), 0.2, "HandLantern")
 	SceneUtil.body(root, "Furniture", [
-		[SceneUtil.box_shape(Vector3(0.9, 1.7, 0.9)), Transform3D(Basis(), Vector3(0, 0.85, 0))],
+		[SceneUtil.box_shape(Vector3(1.3, 1.7, 1.3)), Transform3D(Basis(), Vector3(0, 0.85, 0))],
 		[SceneUtil.box_shape(Vector3(0.42, 0.5, 1.3)), Transform3D(Basis(Vector3.UP, -0.6), Vector3(-1.45, 0.25, 1.0))],
 		[SceneUtil.box_shape(Vector3(0.88, 1.4, 0.36)), Transform3D(Basis(Vector3.UP, atan2(1.35, 1.55)), Vector3(-1.35, 0.7, -1.55))]])
 	_it(root, "locker", "Open the keeper's locker", Vector3(-1.5, 1.1, -1.4), 1.8, 0.0, [locker], "tape_4")

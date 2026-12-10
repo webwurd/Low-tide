@@ -44,6 +44,11 @@ def up(bm):
         a, b, c = v.co; v.co = (a, c, b)
 
 SEG = 22
+KR = 1.38                      # glass and frame are widened about 38%: a real lens is broad for its height
+
+def wide(bm):
+    for v in bm.verts:
+        v.co.x *= KR; v.co.z *= KR
 
 def uv_cyl(bm, per_m=1.4):
     """Wrap u round the Y axis, v up it, fixing the seam per face so nothing smears."""
@@ -58,15 +63,15 @@ def uv_cyl(bm, per_m=1.4):
 
 # ------------------------------------------------------------ pedestal (cast iron)
 bm = bmesh.new()
-lathe(bm, [(0, 0.0), (0.46, 0.0), (0.46, 0.05), (0.43, 0.08), (0.43, 0.11), (0.30, 0.15), (0.24, 0.24),
-           (0.22, 0.40), (0.25, 0.50), (0.30, 0.52), (0.30, 0.56), (0.40, 0.58), (0.40, 0.605), (0, 0.605)], SEG)
+lathe(bm, [(0, 0.0), (0.58, 0.0), (0.58, 0.05), (0.54, 0.08), (0.54, 0.11), (0.38, 0.15), (0.28, 0.24),
+           (0.25, 0.40), (0.30, 0.50), (0.38, 0.52), (0.38, 0.56), (0.57, 0.585), (0.57, 0.605), (0, 0.605)], SEG)
 up(bm); uv_cyl(bm)
 finish("Pedestal", bm, M_IRON, smooth=True)
 # Bolt heads round the plinth.
 bm = bmesh.new()
 for i in range(8):
     a = 2 * math.pi * (i + 0.5) / 8
-    cyl(bm, 0.395 * math.cos(a), 0.395 * math.sin(a), 0.605, 0.622, 0.014, 6)
+    cyl(bm, 0.52 * math.cos(a), 0.52 * math.sin(a), 0.605, 0.625, 0.016, 6)
 up(bm); uv_cyl(bm)
 finish("Bolts", bm, M_BRASS)
 
@@ -93,6 +98,7 @@ bm = bmesh.new()
 lathe(bm, prof, SEG)
 up(bm)
 uv_cyl(bm)
+wide(bm)
 finish("Prisms", bm, M_GLASS, smooth=True)
 
 # ------------------------------------------------------------ brass frame
@@ -121,6 +127,7 @@ for v in cb.verts:
 for f in cb.faces:
     bm.faces.new([me_verts[v.index] for v in f.verts])
 cb.free()
+wide(bm)
 uv_cyl(bm)
 finish("Frame", bm, M_BRASS, smooth=True)
 
