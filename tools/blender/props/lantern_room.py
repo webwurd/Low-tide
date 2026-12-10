@@ -61,11 +61,11 @@ def save_floor(path, size=512):
 def save_roof(path, size=512):
     """Keeper-red roof paint, flaking and water-stained."""
     n = fbm(size, (2, 4, 8, 16, 48), [1, .7, .5, .3, .2])
-    col = np.array([0.50, 0.14, 0.12])[None, None] * (0.78 + 0.34 * n)[..., None]
-    stain = fbm(size, (2, 10), [1, .5]) > 0.66
-    col[stain] *= 0.7
-    flake = (fbm(size, (8, 20, 48), [1, .7, .5]) > 0.84)
-    col[flake] = np.array([0.22, 0.17, 0.14]) * (0.8 + 0.4 * n[flake])[..., None]
+    col = np.array([0.50, 0.14, 0.12])[None, None] * (0.88 + 0.18 * n)[..., None]
+    stain = np.clip((fbm(size, (2, 10), [1, .5]) - 0.55) * 3, 0, 1)
+    col *= (1 - 0.18 * stain)[..., None]                                   # soft water staining, no hard blotches
+    flake = (fbm(size, (24, 64, 128), [1, .7, .5]) > 0.88)
+    col[flake] = np.array([0.24, 0.18, 0.15]) * (0.8 + 0.4 * n[flake])[..., None]   # small paint flakes
     save_img(path, col)
 
 TEX = {k: os.path.join(OUT, f"tex_{k}.png") for k in ("iron", "floor", "roof")}
