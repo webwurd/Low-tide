@@ -43,7 +43,40 @@ static func _tier(k: MeshKit, rng: RandomNumberGenerator, y: float, r: float, h:
 		idx.append_array([u, a1, a0])
 	k.emit("spruce", verts, norms, idx)
 
+## A hand-modelled library spruce (assets/models/spruce_<seed>.glb, built by tools/blender/props/spruce_1.py):
+## painterly bark on the trunk and alpha-scissored leaf cards under the foliage shader, so it is shaded like
+## the grass and the rest of the island. Returns null when no GLB exists, and the generated spruce is used.
+static func _library_spruce(seed: int) -> Mesh:
+	var path := "res://assets/models/spruce_%d.glb" % seed
+	if not ResourceLoader.exists(path):
+		return null
+	var inst := (load(path) as PackedScene).instantiate()
+	var src: MeshInstance3D = null
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		src = n; break
+	if src == null:
+		inst.free(); return null
+	var mesh := (src.mesh as ArrayMesh).duplicate() as ArrayMesh
+	inst.free()
+	var needles := ShaderMaterial.new()
+	needles.shader = load("res://art/foliage.gdshader")
+	needles.set_shader_parameter("card_tex", load("res://assets/models/spruce_1_Pine_Leaves.png"))
+	needles.set_shader_parameter("tint_a", Color(0.30, 0.44, 0.41))
+	needles.set_shader_parameter("tint_b", Color(0.24, 0.37, 0.34))
+	needles.set_shader_parameter("sway", 0.0)
+	ResourceSaver.save(needles, "res://assets/materials/spruce_needles.tres")
+	needles.take_over_path("res://assets/materials/spruce_needles.tres")
+	for i in mesh.get_surface_count():
+		var nm := mesh.surface_get_material(i).resource_name if mesh.surface_get_material(i) != null else ""
+		mesh.surface_set_material(i, needles if "eaves" in nm else load("res://assets/materials/bark.tres"))
+	ResourceSaver.save(mesh, SceneUtil.MODELS + "spruce_%d.res" % seed, ResourceSaver.FLAG_COMPRESS)
+	mesh.take_over_path(SceneUtil.MODELS + "spruce_%d.res" % seed)
+	return mesh
+
 static func _spruce(seed: int, height: float) -> Mesh:
+	var lib := _library_spruce(seed)
+	if lib != null:
+		return lib
 	var k := MeshKit.new()
 	var rng := RandomNumberGenerator.new(); rng.seed = seed
 	k.ao_ground_y = 0.0; k.ao_range = height * 0.8; k.ao_min = 0.55
