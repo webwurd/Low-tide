@@ -264,8 +264,8 @@ for j in range(1, len(COURSES) - 1):
 finish_open("Stones", sb, M_WASH)
 
 # Splayed reveal: from the mortar-plane hole edge back to a flat glazing plane (plaster).
-DEPTH = 0.30
-BW, BY0, BY1 = 0.26, 1.30, 2.30
+DEPTH = 0.85                                     # a real tower wall is nearly a metre thick
+BW, BY0, BY1 = 0.24, 1.30, 2.30
 def yb(j):
     return BY0 + (COURSES[j] - WY0) / (WY1 - WY0) * (BY1 - BY0)
 bm = bmesh.new()
@@ -399,8 +399,8 @@ for sx in (-1, 1):
 box(bm, 0, 2.30, DZ, 1.95, 0.30, 0.26)
 box(bm, 0, 2.30 + 0.20, DZ + 0.02, 0.50, 0.20, 0.26)
 box(bm, 0, 0.03, DZ, 1.6, 0.06, 0.60)
-solid_into(bm, lambda b: box(b, 0, WY0 - 0.02, 0.07, 1.04, 0.10, 0.68))
-solid_into(bm, lambda b: box(b, 0, WY1 + 0.08, 0.06, 1.0, 0.20, 0.52))
+solid_into(bm, lambda b: box(b, 0, WY0 - 0.02, 0.32, 1.04, 0.10, 1.22))
+solid_into(bm, lambda b: box(b, 0, WY1 + 0.08, 0.40, 1.0, 0.20, 1.0))
 for bz in (-1.2, 0.0, 1.2):                      # corbels under each beam end
     ex = math.sqrt(max(0.0, (R - 0.1) ** 2 - bz ** 2))
     for sx in (-1, 1):
@@ -412,8 +412,8 @@ finish("Granite", bm, M_GRANITE, bevel=0.008)
 M_IRON = mat_plain("WroughtIron", (0.07, 0.07, 0.07), 0.6, 0.3)
 bi = bmesh.new()
 for u in (-0.17, 0.0, 0.17):
-    solid_into(bi, lambda b, u=u: box(b, u, (WY0 + WY1) / 2, 0.05, 0.02, WY1 - WY0 + 0.1, 0.02))
-solid_into(bi, lambda b: box(b, 0, WY0 + 0.45, 0.05, 0.56, 0.018, 0.018))          # one cross-bar
+    solid_into(bi, lambda b, u=u: box(b, u, (WY0 + WY1) / 2, 0.18, 0.02, WY1 - WY0 + 0.1, 0.02))
+solid_into(bi, lambda b: box(b, 0, WY0 + 0.45, 0.18, 0.56, 0.018, 0.018))          # one cross-bar
 uv_box(bi, 1.0)
 finish("Stanchions", bi, M_IRON)
 

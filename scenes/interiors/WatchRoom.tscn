@@ -1,4 +1,4 @@
-[gd_scene load_steps=36 format=3]
+[gd_scene load_steps=39 format=3]
 
 [ext_resource type="ArrayMesh" path="res://assets/models/watch_room.res" id="1_2781r"]
 [ext_resource type="ArrayMesh" path="res://assets/models/clock_weights.res" id="2_rwhgs"]
@@ -15,6 +15,9 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/stool.res" id="dec_stool"]
 [ext_resource type="ArrayMesh" path="res://assets/models/tool_board.res" id="dec_tool_board"]
 [ext_resource type="ArrayMesh" path="res://assets/models/wall_lamp.res" id="dec_wall_lamp"]
+[ext_resource type="ArrayMesh" path="res://assets/models/log_shelf.res" id="dec_log_shelf"]
+[ext_resource type="ArrayMesh" path="res://assets/models/signal_flags.res" id="dec_signal_flags"]
+[ext_resource type="ArrayMesh" path="res://assets/models/wall_clock.res" id="dec_wall_clock"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_u4lwh"]
 size = Vector3(6.1, 0.2, 6.1)
@@ -230,6 +233,21 @@ metadata/prop = "rope_coil"
 transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, 2.43, 1.45, 0.3)
 mesh = ExtResource("dec_tool_board")
 metadata/prop = "tool_board"
+
+[node name="StationClock" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.906308, 0, -0.422618, 0, 1, 0, 0.422618, 0, 0.906308, 1.04387, 1.95, -2.23858)
+mesh = ExtResource("dec_wall_clock")
+metadata/prop = "wall_clock"
+
+[node name="LogShelf" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, -0.636695, 1.45, -2.37618)
+mesh = ExtResource("dec_log_shelf")
+metadata/prop = "log_shelf"
+
+[node name="SignalFlags" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.5, 0, 0.866025, 0, 1, 0, -0.866025, 0, -0.5, -2.08712, 2.4, 1.205)
+mesh = ExtResource("dec_signal_flags")
+metadata/prop = "signal_flags"
 
 [node name="Furniture" type="StaticBody3D" parent="."]
 

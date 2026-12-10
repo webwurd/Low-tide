@@ -16,6 +16,9 @@ const VIEWS := {
 		"lamp":   [Vector3(0.0, 1.7, 1.2), Vector3(0.0, 1.9, -2.5)],
 		"east":   [Vector3(-0.9, 1.6, 0.2), Vector3(2.4, 0.9, 0.5)],
 		"floor":  [Vector3(-1.2, 1.7, 2.0), Vector3(0.4, 0.2, -1.2)],
+		"flags":  [Vector3(1.0, 1.7, -0.6), Vector3(-2.1, 2.2, 1.2)],
+		"north":  [Vector3(0.6, 1.7, 0.8), Vector3(0.2, 1.8, -2.4)],
+		"niche":  [Vector3(0.6, 1.7, 0.2), Vector3(-1.8, 1.75, -1.8)],
 	},
 	"LanternRoom": {
 		"bench":  [Vector3(1.2, 1.6, -0.6), Vector3(-1.6, 1.0, 1.0)],

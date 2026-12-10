@@ -112,6 +112,27 @@ for s in range(STEPS):
 uv_top(bm)
 finish("Treads", bm, M_TREAD, bevel=0.004)
 
+# brass nosing along each rim and a small cast bracket under each tread
+M_BRASS = mat_plain("Brass", (0.62, 0.45, 0.2), 0.4, 0.5)
+bm = bmesh.new()
+for s_ in range(STEPS):
+    a = s_ * TURN; y = RISE * (s_ + 1)
+    ca, sa = math.cos(a), math.sin(a)
+    def P(r, w, yy):
+        return (r * ca - w * sa, yy, r * sa + w * ca)
+    tube(bm, [P(R1 - 0.004, -W1 + 0.01, y + 0.024), P(R1 - 0.004, W1 - 0.01, y + 0.024)], 0.008, 5)
+uv_cyl(bm, 3.0, 1.0)
+finish("Nosing", bm, M_BRASS, smooth=True)
+bm = bmesh.new()
+for s_ in range(STEPS):
+    a = s_ * TURN; y = RISE * (s_ + 1)
+    ca, sa = math.cos(a), math.sin(a)
+    def P(r, w, yy):
+        return (r * ca - w * sa, yy, r * sa + w * ca)
+    tube(bm, [P(0.13, 0.0, y - 0.075), P(0.30, 0.0, y - 0.12), P(0.50, 0.0, y - 0.05)], 0.010, 5)   # arched web strut
+uv_cyl(bm, 3.0, 1.0)
+finish("Struts", bm, M_IRON, smooth=True)
+
 # ------------------------------------------------------------ balusters and handrail
 RB = 0.71
 bm = bmesh.new()
@@ -121,6 +142,7 @@ for s in usable:
     tube(bm, [(RB * math.cos(a), y + 0.02, RB * math.sin(a)), (RB * math.cos(a), y + 0.90, RB * math.sin(a))], 0.011, 5)
     # foot collar and top cap
     tube(bm, [(RB * math.cos(a), y + 0.02, RB * math.sin(a)), (RB * math.cos(a), y + 0.07, RB * math.sin(a))], 0.020, 6)
+    tube(bm, [(RB * math.cos(a), y + 0.46, RB * math.sin(a)), (RB * math.cos(a), y + 0.49, RB * math.sin(a))], 0.017, 6)   # ring bead
 uv_cyl(bm, 3.0, 1.0)
 finish("Balusters", bm, M_IRON, smooth=True)
 

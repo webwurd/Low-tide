@@ -83,7 +83,7 @@ def zone(y0, y1, r0, r1, n, flip=False):
         t0 = k / n; t1 = (k + 1) / n
         ra = r0 + (r1 - r0) * t0; ya = y0 + (y1 - y0) * t0
         rb = r0 + (r1 - r0) * t1; yb = y0 + (y1 - y0) * t1
-        pts += [(ra, ya), (ra + 0.045, yb - 0.004)]
+        pts += [(ra, ya), (ra + 0.07, yb - 0.004)]
     return pts
 
 lower = zone(0.62, 0.98, 0.34, 0.40, 7)
@@ -114,6 +114,18 @@ for i in range(8):                                                      # vertic
     for y, r in ((0.625, 0.425), (0.82, 0.46), (1.0, 0.485), (1.18, 0.50), (1.37, 0.485), (1.56, 0.455), (1.745, 0.42)):
         pts.append((r * math.cos(a), y, r * math.sin(a)))
     tube(bm, pts, 0.014, 4)
+# Beaded rings on every prism step and a cable bead round the bullseye: the brass work a keeper polishes.
+for k in range(7):
+    t = (k + 0.5) / 7
+    r = (0.34 + 0.06 * t) + 0.07
+    n0 = len(bm.verts)
+    torus(bm, r + 0.012, 0.0055, 0.62 + 0.36 * t, SEG, 4)
+    for v in list(bm.verts)[n0:]:
+        a, b, c = v.co; v.co = (a, c, b)
+    n0 = len(bm.verts)
+    torus(bm, (0.34 + 0.06 * (1 - t)) + 0.07 + 0.012, 0.0055, 2.38 - (0.62 + 0.36 * t) - 0.02 + 0.0, SEG, 4)
+    for v in list(bm.verts)[n0:]:
+        a, b, c = v.co; v.co = (a, c, b)
 # Crown: stepped brass dome, chimney collar and vent ball.
 cb = bmesh.new()
 lathe(cb, [(0.43, 1.74), (0.43, 1.78), (0.36, 1.82), (0.28, 1.86), (0.20, 1.89), (0.09, 1.91), (0.06, 1.95),
