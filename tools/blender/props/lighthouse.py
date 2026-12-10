@@ -267,7 +267,6 @@ finish("Rails", bm, M_IRON)
 # ---------------------------------------------------------------- lantern: parapet drum, mullions, astragals, glass, roof, ball, rod
 fb = FaceBuilder()
 ylathe(fb, [(1.95, 18.24), (1.95, 19.0), (2.03, 19.07), (2.03, 19.14), (1.86, 19.14), (1.86, 19.2)], 12, lambda kf, rr, y: (kf * 4, y), )
-ylathe(fb, [(0.0, 18.24), (0.26, 18.24), (0.2, 19.2)], 12, lambda kf, rr, y: (kf, y))      # pedestal under the lamp
 finish("Parapet", fb.bm, M_IRON, smooth=False, recalc=False)
 
 bm = bmesh.new()
@@ -302,28 +301,31 @@ prism(bm, 0, 24.45, 0.46, 0.03, 0.2, 0.14)            # tail
 prism(bm, 0, 24.45, -0.47, 0.03, 0.12, 0.12)          # head
 finish("Vane", bm, M_IRON)
 
-# ---------------------------------------------------------------- lens: glass prism bands and brass frame around the glowing core
-# The game lights/darkens the separate 'Lens' core mesh (radius 0.66, y 19.2..20.8) by material, so the prisms and frame
-# live here and leave the core visible through clear glass.
+# ---------------------------------------------------------------- lens: the same design as the lantern room's lens (tools/prop_assets.gd
+# _lantern_lens), 1:1, standing on the lantern floor (y 18.24): cast iron pedestal, seven barrel-shaped glass rings with
+# brass bands, eight bowed brass struts, domed crown and flue. The glowing burner is the separate 'Lens' mesh (the game lights it).
+FY = 18.24
 BRASS = mat_plain("Brass", (0.50, 0.38, 0.20), 0.45, 0.7)
-M_PRISM = mat_glass("PrismGlass", (0.85, 0.92, 0.90), 0.30, 0.08)
+M_PRISM = mat_glass("LensGlass", (0.85, 0.92, 0.90), 0.30, 0.08)
 fb = FaceBuilder()
-for (y0, y1) in ((19.36, 19.78), (19.78, 20.22), (20.22, 20.64)):
-    d = (y1 - y0) / 4.0
-    prof = [(0.72, y0)]
-    for j in range(4):
-        ya = y0 + j * d
-        prof += [(0.86, ya + d * 0.6), (0.72, ya + d)]
-    ylathe(fb, prof, 20, lambda kf, rr, y: (kf * 2, y * 2))
-finish("LensPrisms", fb.bm, M_PRISM, smooth=False, recalc=False)
-fb = FaceBuilder()
-ylathe(fb, [(0.55, 19.2), (0.92, 19.22), (0.96, 19.3), (0.96, 19.38), (0.7, 19.4), (0.7, 19.36)], 20, lambda kf, rr, y: (kf * 3, y))      # lower collar
-ylathe(fb, [(0.7, 20.64), (0.96, 20.66), (0.96, 20.74), (0.92, 20.8), (0.5, 20.9), (0.2, 21.05), (0.12, 21.3), (0.0, 21.3)], 20, lambda kf, rr, y: (kf * 3, y))  # crown and flue
-finish("LensFrame", fb.bm, BRASS, smooth=False, recalc=False)
+ylathe(fb, [(0.0, FY), (0.42, FY), (0.42, FY + 0.08), (0.28, FY + 0.14), (0.22, FY + 0.5), (0.3, FY + 0.56), (0.36, FY + 0.6), (0.0, FY + 0.6)], 20, lambda kf, rr, y: (kf * 2, y))
+finish("LensPedestal", fb.bm, M_IRON, smooth=False, recalc=False)
+fg = FaceBuilder(); fbr = FaceBuilder()
+for i in range(7):
+    y0 = FY + 0.62 + i * 0.16
+    t = (i + 0.5) / 7 - 0.5
+    rad = 0.46 - t * t * 0.5
+    ylathe(fg, [(rad - 0.04, y0), (rad, y0 + 0.05), (rad, y0 + 0.11), (rad - 0.05, y0 + 0.16)], 20, lambda kf, rr, y: (kf * 2, y * 2))
+    ylathe(fbr, [(rad + 0.002, y0 - 0.008), (rad + 0.012, y0), (rad + 0.012, y0 + 0.01), (rad + 0.002, y0 + 0.016)], 20, lambda kf, rr, y: (kf * 3, y))
+ylathe(fbr, [(0.0, FY + 1.76), (0.42, FY + 1.76), (0.3, FY + 1.86), (0.12, FY + 1.92), (0.0, FY + 1.93)], 20, lambda kf, rr, y: (kf * 3, y))
+finish("LensGlass", fg.bm, M_PRISM, smooth=False, recalc=False)
+finish("LensBrass", fbr.bm, BRASS, smooth=False, recalc=False)
 bm = bmesh.new()
 for i in range(8):
     a = TAU * i / 8
-    prism(bm, 0.90 * math.sin(a), 20.02, 0.90 * math.cos(a), 0.035, 1.28, 0.05, yaw=a)
+    tube(bm, [(0.45 * math.cos(a), FY + 0.6, 0.45 * math.sin(a)), (0.47 * math.cos(a), FY + 1.18, 0.47 * math.sin(a)), (0.42 * math.cos(a), FY + 1.76, 0.42 * math.sin(a))], 0.012, 4)
+bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=8, radius1=0.05, radius2=0.04, depth=0.4,
+                      matrix=Matrix.Translation((0, FY + 2.12, 0)) @ Matrix.Rotation(-PI / 2, 4, "X"))
 finish("LensStruts", bm, BRASS)
 
 # ---------------------------------------------------------------- lightning conductor down the north (-Z) side

@@ -144,8 +144,10 @@ static func _lighthouse() -> void:
 		k.pop()
 	var mesh := SceneUtil.kit_mesh(k, "lighthouse")
 	var lens_k := MeshKit.new()
-	lens_k.lathe("lamp_off", PackedVector2Array([Vector2(0.0, 19.2), Vector2(0.34, 19.3), Vector2(0.6, 19.68),
-		Vector2(0.66, 20.0), Vector2(0.6, 20.32), Vector2(0.34, 20.7), Vector2(0.0, 20.8)]), 24, true)
+	# The burner at the heart of the Fresnel lens (the lens itself is in the lighthouse model); same shape and height above the
+	# lantern floor (18.24) as the lantern room's burner, so the two lamps match.
+	lens_k.lathe("lamp_off", PackedVector2Array([Vector2(0.0, 19.09), Vector2(0.13, 19.14), Vector2(0.16, 19.39),
+		Vector2(0.12, 19.6), Vector2(0.0, 19.64)]), 16, true)
 	var lens := SceneUtil.kit_mesh(lens_k, "lighthouse_lens", false)
 	var knob_k := MeshKit.new()
 	knob_k.box("red_paint", Vector3(1.12, 2.2, 0.1), Vector3(0, 1.15, 4.36), 0.02)
