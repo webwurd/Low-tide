@@ -1,37 +1,34 @@
-"""Wind-flagged Maine coast spruce: spruce_1 (7.5 m), spruce_2 (9 m), spruce_3 (6 m).
+"""Coast spruce rebuilt from the factory spruce (tools/vegetation_assets.gd `_spruce`), which the user prefers.
 
-Origin and size match the factory spruce (trunk base at y = -0.3, up +Y, leaning a little to -x).
-Design: a strict, readable structure with no per-branch randomness.
-  * Whorls spaced by a smooth curve, azimuth advanced by the golden angle per whorl so coverage is even.
-  * Branch length from a smooth conic profile; wind (from +x) shortens windward branches with a smooth
-    function of azimuth and removes the lowest windward limbs (flagging).
-  * Each branch is a feathered spray: an arched spine, a ridged top surface with pointed fingers swept
-    forward and down, and a dark belly. Tips are warm and light, the inside is cool and dark.
-Colour is a flat painted base times vertex colour (existing spruce convention: tint x height AO, 0.55 at
-the ground rising to 1 at 80% of the height). No sway shader existed on the old spruce, so none here.
+Same vocabulary as the factory tree: a chunky bark trunk and stacked jagged tiers, each a cone whose rim is a
+ring of drooping pointed tips with notches between them. What changes is craft only:
+  * even tier spacing and tier radii from one smooth profile, golden-angle rotation per tier, a fixed tip
+    count per tier (no jitter), so the rhythm is clean;
+  * each tip is a two-facet blade with a raised centre ridge (the factory tip is one flat triangle);
+  * dark underside under every tier so the layers read, light tips, cool inside;
+  * a gentle wind flag (windward +x tips shorter, crown skewed leeward) and the factory's lean;
+  * proper bark trunk and a slim leader. Same origin (trunk base y = -0.3), height and lean as the factory.
+Colour: flat painted base times vertex colour (existing spruce convention: tint x height AO, 0.55 at the
+ground to 1 at 80% of the height). No wind sway existed on the old spruce, so none is added.
 """
 import math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import prop_kit as K
 from prop_kit import bmesh, Image, np, finish, mat_image
 
-#   h: height, lean: trunk lean scale, whorls: count, base_n/top_n: branches per whorl at the bottom/top,
-#   len: max branch length as a fraction of height, flag: strength of the wind flagging, s: tiny variation seed
+#  h: height, tiers: tier count, n: tips per tier, flag: wind-flag strength, lean: trunk lean scale
 VARIANTS = {
-    1: dict(seed=11, h=7.5, lean=1.0, whorls=19, base_n=6, top_n=3, len=0.30, flag=0.40, low=0.12),
-    2: dict(seed=22, h=9.0, lean=0.7, whorls=17, base_n=6, top_n=3, len=0.25, flag=0.45, low=0.17),
-    3: dict(seed=33, h=6.0, lean=1.7, whorls=12, base_n=5, top_n=3, len=0.36, flag=0.75, low=0.09),
+    1: dict(seed=1, h=7.5, tiers=9, n=10, flag=0.22, lean=1.0),
+    2: dict(seed=2, h=9.0, tiers=10, n=10, flag=0.18, lean=0.8),
+    3: dict(seed=3, h=6.0, tiers=8, n=9, flag=0.35, lean=1.5),
 }
 UP = np.array([0.0, 1.0, 0.0])
-
 def lerp(a, b, t): return a + (b - a) * t
 def sstep(a, b, x):
     t = min(1.0, max(0.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
-
 def flat(path, rgb): Image.new("RGB", (8, 8), rgb).save(path)
 
 class Mesh:
-    """Vertex + colour accumulator over a bmesh; faces are wound to face `ref`."""
     def __init__(self): self.bm = bmesh.new(); self.col = []
     def v(self, p, c):
         self.bm.verts.new(tuple(float(x) for x in p)); self.col.append(np.clip(c, 0, 1)); return len(self.col) - 1
@@ -39,107 +36,75 @@ class Mesh:
         self.bm.verts.ensure_lookup_table(); V = self.bm.verts
         n = np.cross(np.array(V[b].co) - np.array(V[a].co), np.array(V[c].co) - np.array(V[a].co))
         if np.dot(n, ref) < 0: b, c = c, b
-        try: self.bm.faces.new((V[a], V[b], V[c]))
-        except ValueError: pass
+        self.bm.faces.new((V[a], V[b], V[c]))
 
 def build(index):
     v = VARIANTS[index]; name = "spruce_%d" % index; H = v["h"]
-    out, _ = K.args()
-    K.begin(out, None, seed=v["seed"])
-    rnd = np.random.default_rng(v["seed"])
-    t_need = os.path.join(out, name + "_tex_needle.png"); flat(t_need, (72, 108, 92))
-    t_bark = os.path.join(out, name + "_tex_bark.png"); flat(t_bark, (58, 50, 48))
+    out, _ = K.args(); K.begin(out, None, seed=v["seed"])
+    t_need = os.path.join(out, name + "_tex_needle.png"); flat(t_need, (46, 70, 58))
+    t_bark = os.path.join(out, name + "_tex_bark.png"); flat(t_bark, (80, 64, 54))
     m_need = mat_image("Needles", t_need, rough=0.95, vcol="Col")
     m_bark = mat_image("Bark", t_bark, rough=0.95, vcol="Col")
-
-    lean = np.array([-0.05, 0.0, -0.015]) * v["lean"]
-    def trunk_at(y):
-        return np.array([lean[0] * y + 0.08 * math.sin(y * 0.5 + v["seed"]) * (y / H), y, lean[2] * y])
+    lean = np.array([-0.06, 0.0, -0.02]) * v["lean"]
+    def trunk_at(y): return lean * y + np.array([0.0, y, 0.0])
     def ao(y): return lerp(0.55, 1.0, min(1.0, max(0.0, (y + 0.3) / (H * 0.8))))
 
-    # ---------------------------------------------------------- trunk
-    T = Mesh(); seg = 6; rings = []
-    for y in np.linspace(-0.3, H * 0.97, 9):
-        r = 0.135 * H / 7.5 * (1 - 0.9 * (y + 0.3) / (H + 0.3)) + 0.015
+    # ---------------------------------------------------------------- trunk (tapered, 7 sides like the factory)
+    T = Mesh(); seg = 7; rings = []
+    for y in np.linspace(-0.3, H * 0.96, 8):
+        r = 0.16 * H / 7.0 * (1 - 0.82 * (y + 0.3) / (H + 0.3))
         c0 = trunk_at(y)
-        rings.append([T.v(c0 + np.array([math.cos(a) * r, 0, math.sin(a) * r]), np.array([0.85, 0.82, 0.85]) * ao(y))
-                      for a in (2 * math.pi * k / seg + 0.3 for k in range(seg))])
-    for a, b in zip(rings, rings[1:]):
-        for k in range(seg):
-            k2 = (k + 1) % seg
-            T.tri(a[k], a[k2], b[k2], np.zeros(3)); T.tri(a[k], b[k2], b[k], np.zeros(3))
-    # outward-facing winding for the tube: reference is the radial direction
-    T.bm.faces.ensure_lookup_table()
-    for f in T.bm.faces: T.bm.faces.remove(f)
+        rings.append([T.v(c0 + np.array([math.cos(a) * r, 0, math.sin(a) * r]), np.array([0.9, 0.88, 0.9]) * ao(y))
+                      for a in (2 * math.pi * k / seg for k in range(seg))])
+    T.bm.verts.ensure_lookup_table()
     for a, b in zip(rings, rings[1:]):
         for k in range(seg):
             k2 = (k + 1) % seg
             for tri in ((a[k], a[k2], b[k2]), (a[k], b[k2], b[k])):
                 cen = sum(np.array(T.bm.verts[i].co) for i in tri) / 3
-                ctr = trunk_at(cen[1]); rad = cen - ctr; rad[1] = 0
+                rad = cen - trunk_at(cen[1]); rad[1] = 0
                 T.tri(*tri, rad)
+    top = trunk_at(H * 0.96) + np.array([0, 0.15, 0]); tc = T.v(top, np.array([0.9, 0.9, 0.9]))
+    for k in range(seg): T.tri(rings[-1][k], rings[-1][(k + 1) % seg], tc, UP)
 
-    # ---------------------------------------------------------- foliage: stacked scalloped skirts
+    # ---------------------------------------------------------------- tiers
     N = Mesh()
-    def skirt(y, R_of, f, shade, nf, az0, centre, drop_k):
-        """One tier: nf drooping fingers around the trunk, radius R_of(azimuth), centred on `centre`."""
-        az = [az0 + 2 * math.pi * i / nf for i in range(nf)]
-        def P(a, rr, yy): return centre + np.array([math.cos(a) * rr, yy, math.sin(a) * rr])
-        def colr(k, bottom):
-            c = {"in": (0.62, 0.74, 0.74), "n": (0.82, 0.92, 0.82), "m": (0.92, 1.0, 0.86), "t": (1.0, 1.0, 0.78)}[k]
-            return np.array(c) * ao(y) * shade * (np.array([0.62, 0.68, 0.74]) if bottom else 1.0)
-        for bottom in (False, True):
-            ref = -UP if bottom else UP
-            dz = -0.05 * R_of(0) * 0 if not bottom else 0
-            tips = []; notch = []; ridge = []; inner = []
-            for i, a in enumerate(az):
-                R = R_of(a) * (1.0 if i % 2 == 0 else 0.84)      # alternating long and short fingers
-                inner.append(N.v(P(a, R * 0.16, 0.10 * R), colr("in", bottom)))
-                ridge.append(N.v(P(a, R * 0.58, 0.06 * R - drop_k * R * 0.35 + (-0.04 * R if bottom else 0)), colr("m", bottom)))
-                tips.append(N.v(P(a, R, -drop_k * R - (0.03 * R if bottom else 0)), colr("t", bottom)))
-            for i, a in enumerate(az):
-                a2 = az[(i + 1) % nf]; am = (a + (a2 if a2 > a else a2 + 2 * math.pi)) / 2
-                Rn = (R_of(a) + R_of(a2)) / 2 * 0.92
-                notch.append(N.v(P(am, Rn * 0.62, 0.02 * Rn - drop_k * Rn * 0.22 + (-0.04 * Rn if bottom else 0)), colr("n", bottom)))
-            for i in range(nf):
-                j = (i + 1) % nf; pn = notch[i - 1]
-                N.tri(pn, tips[i], ridge[i], ref); N.tri(tips[i], notch[i], ridge[i], ref)
-                N.tri(inner[i], pn, ridge[i], ref); N.tri(inner[i], ridge[i], notch[i], ref)
-                N.tri(inner[i], notch[i], inner[j], ref)
-            # close the middle
-            if not bottom:
-                for i in range(1, nf - 1): N.tri(inner[0], inner[i], inner[i + 1], ref)
-            else:
-                for i in range(1, nf - 1): N.tri(inner[0], inner[i], inner[i + 1], ref)
+    def tier(y, r, h, n, az0, centre, flag, shade):
+        """Apex above, n drooping two-facet tips on the rim, notches between, dark underside."""
+        def P(a, rad, yy): return centre + np.array([math.cos(a) * rad, yy, math.sin(a) * rad])
+        step = 2 * math.pi / n
+        def rr(a): return r * (1 - flag * sstep(-0.2, 0.9, math.cos(a)))
+        apex_y = y + h
+        col = lambda k, b: np.array({"apex": (0.62, 0.74, 0.72), "ridge": (0.88, 0.96, 0.86), "notch": (0.78, 0.88, 0.80),
+                                     "tip": (1.0, 1.0, 0.80), "under": (0.36, 0.42, 0.50)}[k]) * ao(y) * shade
+        ap = N.v(centre + np.array([0, apex_y, 0]), col("apex", 0))
+        tips, notch, ridge = [], [], []
+        for i in range(n):
+            a = az0 + step * i; R = rr(a)
+            ridge.append(N.v(P(a, R * 0.52, y + h * 0.20), col("ridge", 0)))
+            tips.append(N.v(P(a, R, y - h * 0.38), col("tip", 0)))
+            am = a + step / 2; Rm = rr(am)
+            notch.append(N.v(P(am, Rm * 0.66, y + h * 0.10), col("notch", 0)))
+        for i in range(n):
+            pn = notch[i - 1]
+            N.tri(ap, ridge[i], notch[i], UP); N.tri(ap, pn, ridge[i], UP)
+            N.tri(ridge[i], tips[i], notch[i], UP); N.tri(ridge[i], pn, tips[i], UP)
+        # underside: its own darker vertices, fan from a centre point
+        ub = N.v(centre + np.array([0, y + h * 0.18, 0]), col("under", 0))
+        ut = [N.v(P(az0 + step * i, rr(az0 + step * i), y - h * 0.40), col("under", 0) * 0.9) for i in range(n)]
+        un = [N.v(P(az0 + step * i + step / 2, rr(az0 + step * i + step / 2) * 0.66, y + h * 0.06), col("under", 0)) for i in range(n)]
+        for i in range(n):
+            N.tri(ub, ut[i], un[i], -UP); N.tri(ub, un[i - 1], ut[i], -UP)
 
-    # whorls (tiers): golden-angle rotation, smooth conic radius, windward side held in by a smooth function
-    for i in range(v["whorls"]):
-        f = i / (v["whorls"] - 1)
-        y = lerp(H * v["low"], H * 0.95, f ** 0.92)
-        R0 = H * v["len"] * (1 - f) ** 0.9 + H * 0.03
-        nf = 10 if f < 0.5 else (8 if f < 0.8 else 6)
-        centre = trunk_at(y) + np.array([-v["flag"] * 0.22 * R0, 0, 0])      # crown skewed to leeward
-        def R_of(a, R0=R0, f=f):
-            cx = math.cos(a)
-            return R0 * (1 - v["flag"] * sstep(-0.2, 0.9, cx)) * (1 + 0.08 * math.sin(3 * a + f * 6))
-        az0 = math.radians(137.5) * i
-        skirt(y, R_of, f, 1.0 - 0.14 * (i % 2) - 0.05 * (1 - f), nf, az0, centre, lerp(0.34, 0.24, f))
-        # a second, shorter row between the fingers of the first fills the tier out
-        skirt(y - H * 0.02, lambda a, R_of=R_of: R_of(a) * 0.80, f, 0.92, nf, az0 + math.pi / nf, centre, lerp(0.40, 0.30, f))
-    # leader
-    skirt(H * 0.955, lambda a: H * 0.035, 1.0, 1.0, 5, 0.3, trunk_at(H * 0.955), 1.1)
-    # ---------------------------------------------------------- dead stubs (leeward, regular)
-    for i, (y, az) in enumerate([(0.55, 2.7), (1.05, 3.6), (1.5, 2.2), (2.0, 4.0)]):
-        if y > H * 0.3: continue
-        d = np.array([math.cos(az), -0.14, math.sin(az)]); b = trunk_at(y)
-        sd = np.array([-d[2], 0, d[0]]); r = 0.03 * H / 7.5; ln = 0.45 + 0.1 * (i % 2)
-        p0 = [b + sd * r, b - sd * r, b + UP * r]; p1 = [b + d * ln + sd * r * .4, b + d * ln - sd * r * .4, b + d * ln + UP * r * .4]
-        i0 = [T.v(p, np.array([0.6, 0.6, 0.62])) for p in p0]; i1 = [T.v(p, np.array([0.72, 0.72, 0.75])) for p in p1]
-        T.bm.verts.ensure_lookup_table()
-        for j in range(3):
-            j2 = (j + 1) % 3
-            mid = (np.array(T.bm.verts[i0[j]].co) + np.array(T.bm.verts[i0[j2]].co)) / 2 - b
-            T.tri(i0[j], i0[j2], i1[j2], mid); T.tri(i0[j], i1[j2], i1[j], mid)
+    for i in range(v["tiers"]):
+        f = i / (v["tiers"] - 1)
+        y = lerp(H * 0.20, H * 0.90, f)
+        r = lerp(H * 0.30, H * 0.075, f ** 0.95)
+        h = H * 0.18
+        n = v["n"] if f < 0.75 else max(6, v["n"] - 3)
+        centre = trunk_at(y) * np.array([1, 0, 1]) + np.array([-v["flag"] * 0.35 * r, 0, 0])   # horizontal only: tier() adds the height
+        tier(y, r, h, n, math.radians(137.5) * i, centre, v["flag"], 1.0 - 0.07 * (i % 2))
+    tier(H * 0.945, H * 0.055, H * 0.11, 6, 0.4, trunk_at(H * 0.945) * np.array([1, 0, 1]), 0.0, 1.0)
 
     def make(M, nm, mat):
         bm = M.bm; uv = bm.loops.layers.uv.verify(); lay = bm.loops.layers.float_color.new("Col")
