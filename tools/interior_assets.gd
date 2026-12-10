@@ -140,6 +140,7 @@ static func _cottage() -> void:
 	_place(root, "chair", Vector3(0.4, 0.0, 1.2), PI + 0.15, "ChairA")
 	_place(root, "chair", Vector3(-0.45, 0.0, 0.35), PI / 2.0 + 0.3, "ChairB")
 	_place(root, "mug", Vector3(0.55, 0.765, 0.4), 0.7, "Mug")
+	_place(root, "bottle", Vector3(0.7, 0.765, 0.72), 0.0, "Bottle")
 	_place(root, "hand_lantern", Vector3(0.15, 0.765, 0.65), 0.0, "HandLantern")
 	_place(root, "shelf_books", Vector3(-0.2, 1.75, -2.98), 0.0, "Shelf")
 	_place(root, "shelf_books", Vector3(-3.97, 1.95, 1.3), PI / 2.0, "ShelfSide")
@@ -225,6 +226,7 @@ static func _watch_room() -> void:
 	_place(root, "oil_can", Vector3(-1.9, 0.0, 0.6), 0.4, "OilCanA")
 	_place(root, "oil_can", Vector3(-1.75, 0.0, 0.95), 1.4, "OilCanB")
 	_place(root, "crate", Vector3(-1.6, 0.0, 1.45), 0.9, "Crate")
+	_place(root, "barrel", Vector3(1.75, 0.0, 0.8), 0.5, "Barrel")
 	_place(root, "oilskin", Vector3(1.55, 1.75, 1.95), PI + 0.65, "Oilskin")
 	_place(root, "hand_lantern", Vector3(-1.6, 0.41, 1.45), 0.3, "HandLantern")
 	SceneUtil.body(root, "Furniture", [
