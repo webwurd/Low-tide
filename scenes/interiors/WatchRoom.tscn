@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="ArrayMesh" path="res://assets/models/watch_room.res" id="1_2781r"]
 [ext_resource type="ArrayMesh" path="res://assets/models/clock_weights.res" id="2_rwhgs"]
@@ -9,6 +9,12 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/oilskin.res" id="7_v3rb8"]
 [ext_resource type="ArrayMesh" path="res://assets/models/hand_lantern.res" id="8_sbwb0"]
 [ext_resource type="Script" path="res://world/interactable.gd" id="9_7g64u"]
+[ext_resource type="ArrayMesh" path="res://assets/models/bucket.res" id="dec_bucket"]
+[ext_resource type="ArrayMesh" path="res://assets/models/kettle.res" id="dec_kettle"]
+[ext_resource type="ArrayMesh" path="res://assets/models/rope_coil.res" id="dec_rope_coil"]
+[ext_resource type="ArrayMesh" path="res://assets/models/stool.res" id="dec_stool"]
+[ext_resource type="ArrayMesh" path="res://assets/models/tool_board.res" id="dec_tool_board"]
+[ext_resource type="ArrayMesh" path="res://assets/models/wall_lamp.res" id="dec_wall_lamp"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_u4lwh"]
 size = Vector3(6.1, 0.2, 6.1)
@@ -194,6 +200,36 @@ metadata/prop = "oilskin"
 transform = Transform3D(0.955337, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.955337, -1.6, 0.41, 1.45)
 mesh = ExtResource("8_sbwb0")
 metadata/prop = "hand_lantern"
+
+[node name="WallLampFixture" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 2.3, -2.48)
+mesh = ExtResource("dec_wall_lamp")
+metadata/prop = "wall_lamp"
+
+[node name="Stool" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.921061, 0, 0.389418, 0, 1, 0, -0.389418, 0, 0.921061, 1.85, 0, 0.55)
+mesh = ExtResource("dec_stool")
+metadata/prop = "stool"
+
+[node name="Kettle" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.62161, 0, 0.783327, 0, 1, 0, -0.783327, 0, 0.62161, 1.85, 0.452, 0.55)
+mesh = ExtResource("dec_kettle")
+metadata/prop = "kettle"
+
+[node name="Bucket" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.95, 0, 2)
+mesh = ExtResource("dec_bucket")
+metadata/prop = "bucket"
+
+[node name="RopeCoil" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.825336, 0, 0.564642, 0, 1, 0, -0.564642, 0, 0.825336, 0.1, 0, -2)
+mesh = ExtResource("dec_rope_coil")
+metadata/prop = "rope_coil"
+
+[node name="ToolBoard" type="MeshInstance3D" parent="."]
+transform = Transform3D(6.12323e-17, 0, -1, 0, 1, 0, 1, 0, 6.12323e-17, 2.43, 1.45, 0.3)
+mesh = ExtResource("dec_tool_board")
+metadata/prop = "tool_board"
 
 [node name="Furniture" type="StaticBody3D" parent="."]
 

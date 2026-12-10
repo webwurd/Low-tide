@@ -227,6 +227,13 @@ static func _watch_room() -> void:
 	_place(root, "crate", Vector3(-1.6, 0.0, 1.45), 0.9, "Crate")
 	_place(root, "oilskin", Vector3(1.55, 1.75, 1.95), PI + 0.65, "Oilskin")
 	_place(root, "hand_lantern", Vector3(-1.6, 0.41, 1.45), 0.3, "HandLantern")
+	# Set dressing (Blender props).
+	_place(root, "wall_lamp", Vector3(0.0, 2.3, -2.48), 0.0, "WallLampFixture")
+	_place(root, "stool", Vector3(1.85, 0.0, 0.55), 0.4, "Stool")
+	_place(root, "kettle", Vector3(1.85, 0.452, 0.55), 0.9, "Kettle")
+	_place(root, "bucket", Vector3(0.95, 0.0, 2.0), 0.0, "Bucket")
+	_place(root, "rope_coil", Vector3(0.1, 0.0, -2.0), 0.6, "RopeCoil")
+	_place(root, "tool_board", Vector3(2.43, 1.45, 0.3), -PI / 2.0, "ToolBoard")
 	SceneUtil.body(root, "Furniture", [
 		[SceneUtil.box_shape(Vector3(0.65, 2.2, 0.65)), Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(-1.3, 1.1, -1.3))],
 		[CylinderShape3D.new(), Transform3D(Basis(), Vector3(1.2, 1.0, -1.0))]])
@@ -275,6 +282,8 @@ static func _lantern_room() -> void:
 	_place(root, "oil_can", Vector3(0.9, 0.0, -1.5), 2.0, "OilCan")
 	var locker := _place(root, "locker", Vector3(-1.35, 0.0, -1.55), atan2(1.35, 1.55), "Locker")
 	_place(root, "hand_lantern", Vector3(-1.5, 0.49, 0.75), 0.2, "HandLantern")
+	_place(root, "stool", Vector3(0.95, 0.0, -0.4), 1.1, "Stool")
+	_place(root, "bucket", Vector3(1.7, 0.0, -0.9), 0.5, "Bucket")
 	SceneUtil.body(root, "Furniture", [
 		[SceneUtil.box_shape(Vector3(1.3, 1.7, 1.3)), Transform3D(Basis(), Vector3(0, 0.85, 0))],
 		[SceneUtil.box_shape(Vector3(0.42, 0.5, 1.3)), Transform3D(Basis(Vector3.UP, -0.6), Vector3(-1.45, 0.25, 1.0))],

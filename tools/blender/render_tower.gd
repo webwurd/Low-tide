@@ -13,12 +13,16 @@ const VIEWS := {
 		"stair":  [Vector3(-1.0, 1.6, 1.2), Vector3(1.2, 1.2, -1.0)],
 		"up":     [Vector3(0.0, 0.4, 0.0), Vector3(0.0, 3.0, -1.0)],
 		"top":    [Vector3(0.0, 8.0, 0.01), Vector3(0.0, 0.0, 0.0)],
+		"lamp":   [Vector3(0.0, 1.7, 1.2), Vector3(0.0, 1.9, -2.5)],
+		"east":   [Vector3(-0.9, 1.6, 0.2), Vector3(2.4, 0.9, 0.5)],
+		"floor":  [Vector3(-1.2, 1.7, 2.0), Vector3(0.4, 0.2, -1.2)],
 	},
 	"LanternRoom": {
 		"bench":  [Vector3(1.2, 1.6, -0.6), Vector3(-1.6, 1.0, 1.0)],
 		"lens":   [Vector3(-1.5, 1.5, 1.4), Vector3(0.0, 1.1, 0.0)],
 		"out":    [Vector3(0.8, 1.6, 0.8), Vector3(-2.0, 1.6, -1.0)],
 		"up":     [Vector3(0.0, 0.5, 1.0), Vector3(0.0, 3.0, -0.5)],
+		"stool":  [Vector3(-0.6, 1.6, 1.6), Vector3(1.3, 0.3, -0.7)],
 	},
 }
 

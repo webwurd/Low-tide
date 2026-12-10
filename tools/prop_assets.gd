@@ -21,6 +21,7 @@ static func build_all() -> void:
 	_spiral_stair()
 	_lantern_lens()
 	_bench()
+	_decor()
 	_floor_hatch()
 	_table_chairs()
 	_shelf_books()
@@ -396,6 +397,14 @@ static func _lantern_lens() -> void:
 	var b := MeshKit.new()
 	b.lathe("lamp_off", _prof([[0.0, 0.85], [0.13, 0.9], [0.16, 1.15], [0.12, 1.36], [0.0, 1.4]]), 16, true)
 	_save(b, "lantern_burner")
+
+## Placeholders for the Blender-built set dressing (wall lamp, stool, pail, rope, kettle, tool board). The authored
+## .glb replaces each at load time; these only keep the scene builder and PropLoader's name lookup working.
+static func _decor() -> void:
+	for n in ["wall_lamp", "stool", "bucket", "rope_coil", "kettle", "tool_board"]:
+		var k := MeshKit.new()
+		k.box("iron", Vector3(0.2, 0.2, 0.2), Vector3(0, 0.1, 0), 0.01)
+		_save(k, n)
 
 static func _bench() -> void:
 	var k := MeshKit.new()
