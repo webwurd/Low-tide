@@ -7,6 +7,8 @@ extends SceneTree
 const VIEWS := {
 	"door": [Vector3(3.3, 1.6, 2.5), Vector3(-1.0, 1.0, -1.0)],
 	"desk": [Vector3(0.8, 1.5, 1.6), Vector3(3.0, 1.0, -2.6)],
+	"floor": [Vector3(0.2, 1.1, 1.4), Vector3(-0.6, 0.0, -0.4)],
+	"wall": [Vector3(2.4, 1.5, -1.0), Vector3(2.9, 1.2, -2.9)],
 	"bed": [Vector3(0.8, 1.6, 0.6), Vector3(-3.2, 0.8, 0.5)],
 }
 

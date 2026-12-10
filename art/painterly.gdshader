@@ -17,6 +17,7 @@ uniform sampler2D detail_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D macro_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform float detail_strength : hint_range(0.0, 1.5) = 1.0;
+uniform float detail_gain : hint_range(1.0, 8.0) = 3.5;   // the tileable maps are nearly flat (luminance std ~0.03): stretch their deviation from mid-grey
 uniform float normal_strength : hint_range(0.0, 2.0) = 0.6;
 uniform float tex_scale = 0.5;               // tiles per metre
 uniform bool object_space = true;            // texture sticks to the object
@@ -51,7 +52,7 @@ void vertex() {
 void fragment() {
 	vec3 b = tri_weights(normalize(v_tn), 4.0);
 	vec3 p = v_tp * tex_scale;
-	vec3 detail = tri_sample(detail_tex, p, b).rgb;
+	vec3 detail = clamp(vec3(0.5) + (tri_sample(detail_tex, p, b).rgb - 0.5) * detail_gain, 0.0, 1.0);
 	vec3 col = albedo.rgb * mix(vec3(1.0), detail * 2.0, detail_strength);
 
 	// Painterly breakup: big soft patches of value + hue drift (world space,
