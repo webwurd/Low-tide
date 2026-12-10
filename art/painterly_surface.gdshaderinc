@@ -1,0 +1,54 @@
+// Surface response shared by painterly.gdshader (triplanar) and painterly_prop.gdshader (UV).
+// Replaces "one roughness per material" with a painted-looking response:
+//  - rough_contrast: roughness drifts with the detail texture (pits, scratches) and with
+//    large soft glossy / dull patches (world-space noise), so light slides across a
+//    surface unevenly instead of reading as one matte sheet.
+//  - wear: convex edges (bevels, corners) show bare, lighter, differently-glossy material,
+//    broken up by the detail texture so it is patchy, not a stroked outline.
+//  - cavity: concave creases, pits and vertex-AO shadow collect dirt (darker, rougher).
+//  - damp_patch: slow dark, glossy patches where moisture sits (not rain; see `wetness`).
+// Curvature comes from screen-space derivatives of the interpolated normal, so it needs no
+// authored data and works on mesh-kit meshes and on GLB props alike. Everything is a pure
+// function of its inputs, no extra textures, one macro sample reused.
+
+uniform float rough_contrast : hint_range(0.0, 1.5) = 0.8;
+uniform float wear : hint_range(0.0, 1.0) = 0.3;
+uniform float cavity : hint_range(0.0, 1.0) = 0.4;
+uniform float damp_patch : hint_range(0.0, 1.0) = 0.0;
+
+// Signed mean curvature in 1/metre: positive on convex edges, negative in creases.
+float surf_curvature(vec3 wnrm, vec3 wpos) {
+	vec3 dnx = dFdx(wnrm);
+	vec3 dny = dFdy(wnrm);
+	vec3 dpx = dFdx(wpos);
+	vec3 dpy = dFdy(wpos);
+	float num = dot(dnx, dpx) + dot(dny, dpy);
+	float den = dot(dpx, dpx) + dot(dpy, dpy);
+	return num / max(den, 1e-8);
+}
+
+// col: albedo (modified). base_rough: material roughness. lum: detail luminance (0.5 neutral).
+// patch: 0..1 low-frequency noise. ao: vertex AO luminance (1 = open). metal: 0..1.
+// Returns the new roughness; `damp` is returned through the out parameter (0..1) for callers
+// that also want it for specular.
+float surf_response(inout vec3 col, float base_rough, float lum, float patch, float curv, float ao, float metal, out float damp) {
+	float d = lum - 0.5;
+	float r = base_rough + rough_contrast * (d * 0.9 + (patch - 0.5) * 0.7);
+
+	float convex = smoothstep(1.5, 9.0, curv);
+	float concave = smoothstep(1.5, 9.0, -curv);
+	float broken = smoothstep(0.38, 0.62, lum + (patch - 0.5) * 0.6);
+	float edge = convex * broken * wear;
+	vec3 bare = mix(col * 1.45 + 0.04, col * 1.7 + 0.06, metal);
+	col = mix(col, bare, edge);
+	r = mix(r, mix(0.78, 0.22, metal), edge * 0.7);
+
+	float dirt = clamp(concave + (1.0 - ao) * 0.8 + smoothstep(0.42, 0.18, lum) * 0.6, 0.0, 1.0) * cavity;
+	col *= 1.0 - dirt * 0.38;
+	r += dirt * 0.18;
+
+	damp = damp_patch * smoothstep(0.58, 0.78, patch);
+	col *= 1.0 - damp * 0.3;
+	r = mix(r, 0.2, damp * 0.8);
+	return clamp(r, 0.05, 1.0);
+}

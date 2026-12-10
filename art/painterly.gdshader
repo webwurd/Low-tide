@@ -7,6 +7,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back;
 
 #include "res://art/painterly_light.gdshaderinc"
 #include "res://art/triplanar.gdshaderinc"
+#include "res://art/painterly_surface.gdshaderinc"
 
 global uniform float wetness;
 global uniform float tide_height;
@@ -62,6 +63,15 @@ void fragment() {
 
 	col *= mix(vec3(1.0), COLOR.rgb, vertex_ao);
 
+	// Surface response: roughness variation, edge wear, cavity dirt, damp patches.
+	// A second, finer sample of the macro map gives glossy/dull patches that do not line up
+	// with the colour breakup above.
+	float patch = tri_sample(macro_tex, v_wpos * macro_scale * 2.3 + vec3(7.3, 1.9, 4.1), wb).g;
+	float ao_lum = dot(mix(vec3(1.0), COLOR.rgb, vertex_ao), vec3(0.3333));
+	float damp;
+	float rough = surf_response(col, roughness, dot(detail, vec3(0.3333)), patch,
+			surf_curvature(v_wnrm, v_wpos), ao_lum, metallic, damp);
+
 	// Wetness: rain on up-facing surfaces, and everything below the tide line.
 	float wet = wetness * wet_response * smoothstep(-0.2, 0.6, v_wnrm.y);
 	if (tide_wet) {
@@ -76,9 +86,9 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
 
 	ALBEDO = col;
-	ROUGHNESS = mix(roughness * (0.9 + detail.r * 0.2), 0.15, wet);
+	ROUGHNESS = mix(rough, 0.15, wet);
 	METALLIC = metallic;
-	SPECULAR = mix(specular, 0.6, wet);
+	SPECULAR = mix(specular, 0.6, max(wet, damp * 0.6));
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	EMISSION = emission_color.rgb * emission_energy
 		+ highlight * (vec3(1.0, 0.62, 0.28) * (pow(1.0 - ndv, 2.0) * 0.9 + 0.035) + col * vec3(1.0, 0.7, 0.4) * 0.07);   // warm amber rim, a faint tinted lift: reads without bleaching the colour

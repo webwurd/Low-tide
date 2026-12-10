@@ -60,6 +60,7 @@ static func painterly_from(src: Material) -> Material:
 	if b.albedo_texture:
 		m.set_shader_parameter("albedo_tex", b.albedo_texture)
 	m.set_shader_parameter("use_vertex_color", b.vertex_color_use_as_albedo)
+	m.set_shader_parameter("macro_tex", _macro_tex())
 	m.set_shader_parameter("roughness", b.roughness)
 	m.set_shader_parameter("metallic", minf(b.metallic, float(prop_look["metal_cap"])))
 	for k in ["wrap", "shadow_fill", "rim_strength", "spec_strength"]:
@@ -71,6 +72,13 @@ static func painterly_from(src: Material) -> Material:
 			m.set_shader_parameter("emission_tex", b.emission_texture)
 			m.set_shader_parameter("use_emission_tex", true)
 	return m
+
+static var _macro: Texture2D
+
+static func _macro_tex() -> Texture2D:
+	if _macro == null:
+		_macro = load("res://assets/textures/macro_breakup.png")
+	return _macro
 
 ## Re-skin every mesh under `root` with painterly materials, so authored props
 ## get the painterly light and the interaction highlight. Returns the number of
