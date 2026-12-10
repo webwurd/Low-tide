@@ -37,7 +37,7 @@ TB = os.path.join(OUT, "tex_brass.png"); TI = os.path.join(OUT, "tex_iron.png")
 save_brass(TB); save_iron(TI)
 M_BRASS = mat_image("WornBrass", TB, 0.42, 0.5)
 M_IRON = mat_image("PaintedIron", TI, 0.65, 0.15)
-M_GLASS = mat_glass("PrismGlass", (0.72, 0.9, 0.82), 0.16, 0.03)
+M_GLASS = mat_glass("PrismGlass", (0.45, 0.68, 0.62), 0.07, 0.02)
 
 def up(bm):
     for v in bm.verts:
