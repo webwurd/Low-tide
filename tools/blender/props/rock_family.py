@@ -1,4 +1,11 @@
-"""Island granite boulders rock_0..rock_5: one generator, six variants.
+"""STATUS: SHELVED. The user rejected rock_0 after four review rounds ("looks unnatural and grainy", then
+"looks bad"): grainy noise textures read as fake, the lumpy form read as clay, and the final flat
+painted version read as plain clay. Nothing from this family is adopted into assets/models, and
+rock_1..rock_5 were never built. If rocks are revisited: model the silhouette by hand (a few big
+chunky planes plus one strong overhang), paint with a few large deliberate marks, and test in the
+painterly shader, not the flat review rig. Do not reuse the numpy grain texture.
+
+Island granite boulders rock_0..rock_5: one generator, six variants.
 
 Each rock is a chiselled, noise-displaced icosphere (soft planar cuts, a few strata ledges),
 collapse-decimated to the triangle budget. Surface: a tiled granite texture by box projection
