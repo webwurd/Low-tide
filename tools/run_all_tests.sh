@@ -13,6 +13,10 @@ fail=0
 echo "== 1/3 Godot suite"
 tools/run_tests.sh || fail=1
 
+echo "== body rig (skips if arthur.glb is not built)"
+"$GODOT" --headless -s tests/body_rig_tests.gd 2>&1 | grep -E "^FAIL|^body rig" || true
+"$GODOT" --headless -s tests/body_rig_tests.gd >/dev/null 2>&1 || fail=1
+
 echo "== 2/3 fixtures up to date"
 tmp="$(mktemp -d)"
 cp unity/Fixtures/*.json "$tmp"/
