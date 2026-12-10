@@ -9,7 +9,7 @@ extends SceneTree
 const VIEWS := {
 	"WatchRoom": {
 		"door":   [Vector3(-0.3, 1.6, -1.9), Vector3(0.0, 1.3, 2.5)],
-		"window": [Vector3(1.0, 1.6, 1.0), Vector3(-1.9, 1.75, -1.9)],
+		"window": [Vector3(-0.3, 1.7, -0.1), Vector3(-1.9, 1.75, -1.9)],
 		"stair":  [Vector3(-1.0, 1.6, 1.2), Vector3(1.2, 1.2, -1.0)],
 		"up":     [Vector3(0.0, 0.4, 0.0), Vector3(0.0, 3.0, -1.0)],
 		"top":    [Vector3(0.0, 8.0, 0.01), Vector3(0.0, 0.0, 0.0)],
