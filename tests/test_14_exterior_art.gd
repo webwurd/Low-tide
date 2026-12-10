@@ -45,3 +45,17 @@ func run() -> void:
 			first = false
 		ok(absf(lb.size.y - 26.3) < 1.5 and lb.size.x > 8.0 and lb.size.x < 9.6, "the tower GLB keeps the factory height and footprint: %s" % str(lb.size))
 	ok(lh != null and lh.get_node_or_null("BeamPivot") != null and lh.get_node_or_null("Door") != null, "beam pivot and door interactable are untouched")
+
+	print("== Exterior art: cottage GLB")
+	var cot: Node = main.find_child("Cottage", true, false)
+	var cgen: MeshInstance3D = cot.get_node_or_null("Model") as MeshInstance3D if cot != null else null
+	var cart: Node = cot.get_node_or_null("Model_art") if cot != null else null
+	ok(cgen != null and cart != null and not cgen.visible, "the cottage GLB replaces the generated mesh")
+	if cart != null:
+		var cb := AABB(); var cfirst := true
+		for m in cart.find_children("*", "MeshInstance3D", true, false):
+			var bb3: AABB = (m as MeshInstance3D).get_aabb()
+			cb = bb3 if cfirst else cb.merge(bb3)
+			cfirst = false
+		ok(cb.size.x > 6.9 and cb.size.x < 8.2 and cb.size.z > 5.3 and cb.size.z < 7.0 and cb.size.y > 6.0 and cb.size.y < 7.2, "the cottage GLB keeps the factory footprint and height: %s" % str(cb.size))
+	ok(cot != null and cot.get_node_or_null("PorchLight") != null and cot.get_node_or_null("ChimneySmoke") != null, "porch light and chimney smoke are untouched")
