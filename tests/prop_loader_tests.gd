@@ -146,6 +146,7 @@ const ADOPTED := {
 	"desk": [Vector3(1.55, 0.85, 0.75), 0.0, ["Top", "Frame", "Drawer1", "Drawer2", "Drawer3"], []],
 	"tide_table": [Vector3(0.8, 1.35, 0.1), -99.0, ["Paper", "Board"], []],
 	"stove": [Vector3(0.95, 3.1, 0.75), 0.0, ["Door", "Kettle", "CoffeePot", "Pipe", "Lids"], ["FireGlow"]],
+	"canister": [Vector3(0.9, 1.3, 0.8), -99.0, ["Body", "Lid", "Handle", "Latches"], []],
 	"lighthouse_door": [Vector3(1.2, 2.3, 0.3), -99.0, ["Planks", "Battens", "Ironwork", "Knob"], []],
 }
 

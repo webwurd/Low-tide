@@ -448,3 +448,22 @@ def wrap_xy(a):
 
 def save_rgb(path, col):
     _save_rgb(path, col)
+
+
+def ylathe(fb, profile, seg, uvfn):
+    """Revolve profile [(r, y), ...] about the y axis into FaceBuilder `fb`, +Z at angle 0. Walk the profile with the outside on
+    its right (up the wall, inward across a top). uvfn(k_frac, r, y) -> (u, v). Points are (r sin a, y, r cos a)."""
+    P = lambda rr, y, a: (rr * math.sin(a), y, rr * math.cos(a))
+    for (r0, y0), (r1, y1) in zip(profile, profile[1:]):
+        dr, dy = r1 - r0, y1 - y0
+        L = math.hypot(dr, dy)
+        if L < 1e-6: continue
+        nr, ny = dy / L, -dr / L
+        for k in range(seg):
+            a0, a1 = TAU_ * k / seg, TAU_ * (k + 1) / seg
+            am = (a0 + a1) / 2
+            fb.face([P(r0, y0, a0), P(r0, y0, a1), P(r1, y1, a1), P(r1, y1, a0)],
+                    [uvfn(k / seg, r0, y0), uvfn((k + 1) / seg, r0, y0), uvfn((k + 1) / seg, r1, y1), uvfn(k / seg, r1, y1)],
+                    (nr * math.sin(am), ny, nr * math.cos(am)))
+
+TAU_ = 2 * math.pi
