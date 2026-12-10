@@ -670,8 +670,9 @@ static func _scree(root: Node3D, shapes: Array) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 7731
 	# centre x, centre z, big boulder scale, stone count, spread
 	var clusters := [
-		[-66.0, -4.0, 1.9, 16, 4.2], [-68.0, -14.0, 1.6, 14, 4.0], [-80.0, 2.0, 1.7, 12, 3.6], [-60.0, -9.0, 1.3, 12, 3.5],
-		[-72.0, 6.0, 1.4, 10, 3.2], [-82.0, -14.0, 1.5, 10, 3.4],
+		[-66.0, -4.0, 2.2, 30, 5.0], [-68.0, -14.0, 1.9, 26, 4.6], [-80.0, 2.0, 1.9, 22, 4.2], [-60.0, -9.0, 1.7, 24, 4.4],
+		[-72.0, 6.0, 1.6, 18, 3.8], [-82.0, -14.0, 1.7, 18, 3.8],
+		[-62.0, -3.0, 2.0, 24, 4.6], [-58.0, -1.0, 1.6, 18, 3.8], [-64.0, -11.0, 1.7, 20, 4.2], [-69.0, -2.0, 1.4, 16, 3.6], [-56.0, -7.0, 1.3, 16, 3.6],
 		[44.0, 6.0, 1.4, 10, 3.2], [52.0, -8.0, 1.2, 10, 3.0], [-42.0, -6.0, 1.3, 9, 3.0], [30.0, 22.0, 1.2, 8, 2.8],
 	]
 	var buckets := {}
@@ -686,7 +687,7 @@ static func _scree(root: Node3D, shapes: Array) -> void:
 			var h := Terrain.height(x, z)
 			if h < 0.7:
 				continue                                  # under water most of the tide
-			var sc := float(c[2]) if big else rng.randf_range(0.18, 0.62) * (1.2 - d / (float(c[4]) * 1.6))
+			var sc := float(c[2]) if big else rng.randf_range(0.25, 0.95) * (1.25 - d / (float(c[4]) * 1.7))
 			var v := rng.randi() % 6
 			var tilt := Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25))
 			var basis := Basis.from_euler(tilt).scaled(Vector3(sc * rng.randf_range(0.9, 1.25), sc * rng.randf_range(0.7, 1.0), sc))
