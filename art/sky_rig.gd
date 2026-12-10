@@ -118,6 +118,7 @@ func _apply_quality() -> void:
 	env.sdfgi_enabled = t == 2
 	env.ssil_enabled = t == 2
 	env.ssao_enabled = t >= 1
+	SsrTuning.apply(env, t, bool(Settings.v("reflections")))
 	env.volumetric_fog_enabled = t >= 1
 	cam_attr.dof_blur_far_enabled = t >= 1 and not bool(Settings.v("reduce_motion"))
 	key_light.light_angular_distance = 0.6 if t == 2 else 0.0

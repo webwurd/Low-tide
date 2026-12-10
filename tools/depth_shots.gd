@@ -38,6 +38,7 @@ func _run() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.05
 	env.adjustment_saturation = 1.08
+	SsrTuning.apply(env, 0 if OS.get_environment("NOSSR") == "1" else 2, true)
 	var we := WorldEnvironment.new(); we.environment = env; root.add_child(we)
 	var room: Node3D = (load("res://scenes/interiors/%s.tscn" % scene) as PackedScene).instantiate()
 	root.add_child(room)

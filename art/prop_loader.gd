@@ -36,7 +36,7 @@ const PROJECT_PREFIX := "project_"
 ## Light-model settings for authored props, so they keep the look they have in
 ## Blender (the shared defaults wrap the light and add a broad sheen that washes them out),
 ## and a cap on metallic: with no reflection probe a fully metallic brass reads black.
-static var prop_look := {"wrap": 0.3, "shadow_fill": 0.5, "rim_strength": 0.3, "spec_strength": 0.1, "metal_cap": 0.55}
+static var prop_look := {"wrap": 0.3, "shadow_fill": 0.5, "rim_strength": 0.3, "spec_strength": 0.1, "metal_cap": 0.8}
 
 ## A painterly ShaderMaterial carrying over what a glTF BaseMaterial3D says:
 ## albedo colour + texture, metallic, roughness, emission (colour, energy, texture)

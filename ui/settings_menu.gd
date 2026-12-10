@@ -180,6 +180,7 @@ func _build_lighting() -> void:
 	_slider(p, "night_assist", "Night brightness assist")
 	_slider(p, "fog_scale", "Fog density")
 	_check(p, "glow", "Bloom / glow")
+	_check(p, "reflections", "Screen-space reflections")
 	_slider(p, "beam_scale", "Lighthouse beam intensity")
 
 func _build_controls() -> void:
