@@ -284,6 +284,7 @@ static func _lantern_room() -> void:
 	_place(root, "hand_lantern", Vector3(-1.5, 0.49, 0.75), 0.2, "HandLantern")
 	_place(root, "stool", Vector3(0.95, 0.0, -0.4), 1.1, "Stool")
 	_place(root, "bucket", Vector3(1.7, 0.0, -0.9), 0.5, "Bucket")
+	_place(root, "spyglass", Vector3(-0.2, 0.0, -1.3), PI + 0.4, "Spyglass")
 	SceneUtil.body(root, "Furniture", [
 		[SceneUtil.box_shape(Vector3(1.3, 1.7, 1.3)), Transform3D(Basis(), Vector3(0, 0.85, 0))],
 		[SceneUtil.box_shape(Vector3(0.42, 0.5, 1.3)), Transform3D(Basis(Vector3.UP, -0.6), Vector3(-1.45, 0.25, 1.0))],

@@ -129,6 +129,20 @@ for k in range(32):
     face(bm, list(pts), [(p.co.x * 0.5 + 0.5, p.co.z * 0.5 + 0.5) for p in pts], (0, 1, 0))
 finish_open("Floor", bm, M_FLOOR, smooth=False)
 
+# ------------------------------------------------------------ lens dais: a low iron drum with a brass edge band
+def revolve_up(prof, name, mat, seg=32):
+    b = bmesh.new()
+    lathe(b, prof, seg)
+    for v in b.verts:
+        a, y, c = v.co; v.co = (a, c, y)
+    uv = b.loops.layers.uv.verify()
+    for f in b.faces:
+        for l in f.loops:
+            l[uv].uv = (l.vert.co.x * 0.5 + 0.5, l.vert.co.z * 0.5 + 0.5)
+    finish(name, b, mat, smooth=True)
+revolve_up([(0, 0.046), (0.76, 0.046), (0.80, 0.040), (0.80, 0.0), (0, 0.0)], "Dais", M_FLOOR)
+revolve_up([(0.775, 0.0), (0.815, 0.0), (0.815, 0.050), (0.80, 0.055), (0.775, 0.052)], "DaisBand", M_BRASS)
+
 # ------------------------------------------------------------ wainscot: panelled iron below the glazing
 bm = bmesh.new()
 for phi in FACET:
