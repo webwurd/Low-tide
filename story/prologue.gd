@@ -15,12 +15,12 @@ static func beats() -> Array:
 	return [
 		{"shot": 0, "caption": "Penobscot Bay  ·  December 1998  ·  06:40", "seconds": 7.0},
 		{"text": [
-			"For twenty-six years you taught earth science in a brick school in Bangor.",
+			"For eighteen years you taught earth science in a brick school in Bangor.",
 			"You could make a room of fifteen-year-olds understand a tide: the moon leaning, the water answering, twice a day, for as long as there has been water.",
-			"Ellen came to the last class every June and sat at the back, grading her own stack of papers.",
+			"Maren came to the last class every June and sat at the back with a paperback open on her knee.",
 		], "choices": [
-			{"text": "She taught fourth grade, down the hall.", "flag": "ellen_teacher", "trust": 0},
-			{"text": "She ran the secondhand bookshop on Exchange Street.", "flag": "ellen_bookshop", "trust": 0},
+			{"text": "She taught fourth grade, down the hall.", "flag": "maren_teacher", "trust": 0},
+			{"text": "She ran the secondhand bookshop on Exchange Street.", "flag": "maren_bookshop", "trust": 0},
 		]},
 		{"shot": 1, "caption": "", "seconds": 6.0},
 		{"text": [
