@@ -71,6 +71,8 @@ Values live in `art/looks/*.tres` and can be tuned in the Inspector.
   - `tools/prop_assets.gd`: hero props (every interactable) and furniture.
   - `tools/island_assets.gd`, `tools/vegetation_assets.gd`,
     `tools/interior_assets.gd`: the scenes the game loads.
+- **Blender props:** `tools/blender/` builds hand-modelled GLB props with Blender's Python
+  module (`tools/blender/build_prop.sh <name>`; workflow in `.claude/skills/blender-props/SKILL.md`).
 - **Hybrid drop-in:** put `assets/models/<name>.glb` next to a generated
   `<name>.res` and `PropLoader` uses the hand-made model at load time.
 - **Look tuning without code:** `art/looks/atmosphere.tres` (time-of-day keys,
