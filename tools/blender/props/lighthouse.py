@@ -147,7 +147,8 @@ M_TRIM = mat_image("TrimPaint", TEX["trim"], 0.8)
 M_CAP = mat_image("RedRoof", TEX["cap"], 0.75)
 M_IRON = mat_image("BlackIron", TEX["iron"], 0.55, 0.35)
 M_GLASS = mat_glass("LanternGlass", (0.75, 0.85, 0.88), 0.16)
-M_GLOW = mat_glow("WindowGlow", (1.0, 0.62, 0.26), 1.1)
+# the game's own window glass (dim by day, lamplit by night): PropLoader maps project_<name> to res://assets/materials/<name>.tres
+M_GLOW = mat_plain("project_window_glow", (0.11, 0.13, 0.16), 0.15, 0.0)
 M_COPPER = mat_plain("Conductor", (0.42, 0.30, 0.20), 0.5, 0.5)
 
 # ---------------------------------------------------------------- revolved surfaces about the y axis, +Z at angle 0

@@ -4,7 +4,7 @@
 
 Origin: the centre of the cylinder, axis along Y, 0.6 m across, 1.1 m from the foot to the top of the lid (the scene lays it down
 with its own transform). Dented olive-grey steel with chipped paint and rust, three rolling hoops, a faded white stencil band
-("WATERPROOF" and a serial, in the project's Work Sans, on opposite sides), a gasketed clamp lid with two toggle latches, a carry
+("PROJECT PELAGIC 1974", as the log says, in the project's Work Sans), a gasketed clamp lid with two toggle latches, a carry
 handle, a brass data plate and a frayed lanyard. Parts: Body, Hoops (iron), Lid, Gasket, Latches (iron), Handle (iron), Plate (brass), Lanyard.
 """
 import math, os, sys, random
@@ -47,10 +47,10 @@ def body_tex(path):
         except Exception: pass
         cy = int((0.47 - y_c) / 0.99 * H)
         d.text((int(cu * W), cy), s, font=f_, fill=(46, 48, 44), anchor="mm")
-    text(0.5, 0.185, "WATERPROOF", 54)
-    text(0.5, 0.115, "74 - 1183", 40)
-    text(0.25, 0.15, "U.S. NAVY", 44)
-    text(0.75, 0.15, "DO NOT OPEN", 40)
+    text(0.5, 0.185, "PROJECT PELAGIC", 46)
+    text(0.5, 0.115, "1974", 44)
+    text(0.25, 0.15, "WATERPROOF", 40)
+    text(0.75, 0.15, "1974", 40)
     out = np.asarray(pil, np.float32) / 255.0
     # a worn look over the stencil: chip it with the same chips
     ch = norm(wrap_x(fbm(H, (48, 96, 192), [1, .8, .5]))) > 0.80

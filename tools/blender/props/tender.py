@@ -106,7 +106,8 @@ M_RAIL = mat_image("RailWood", TEX["rail"], 0.8)
 M_IRON = mat_image("Ironwork", TEX["iron"], 0.6, 0.35)
 M_FENDER = mat_plain("Fender", (0.07, 0.065, 0.06), 0.9, 0.0)
 M_ROPE = mat_plain("Rope", (0.30, 0.25, 0.17), 0.97, 0.0)
-M_GLOW = mat_glow("WindowGlow", (1.0, 0.62, 0.26), 1.1)
+# the game's own window glass (the prologue is at dawn; it brightens with the island's light): PropLoader maps project_<name> to res://assets/materials/<name>.tres
+M_GLOW = mat_plain("project_window_glow", (0.11, 0.13, 0.16), 0.15, 0.0)
 M_RING = mat_plain("LifeRing", (0.62, 0.22, 0.13), 0.8, 0.0)
 
 # ---------------------------------------------------------------- mesh builder with outward-facing winding
