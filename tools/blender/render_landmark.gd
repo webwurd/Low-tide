@@ -34,6 +34,12 @@ func _initialize() -> void:
 		var em := StandardMaterial3D.new(); em.albedo_color = Color(1.0, 0.72, 0.4); em.emission_enabled = true
 		em.emission = Color(1.0, 0.7, 0.35); em.emission_energy_multiplier = 2.0
 		ex.material_override = em; root.add_child(ex)
+	# Optional second GLB shown in both passes (e.g. the tower around the door).
+	var extra_glb := OS.get_environment("LM_EXTRA_GLB")
+	if extra_glb != "":
+		var d2 := GLTFDocument.new(); var s2 := GLTFState.new()
+		if d2.append_from_file(extra_glb, s2) == OK:
+			root.add_child(d2.generate_scene(s2))
 	var sea_y := OS.get_environment("LM_SEA")
 	if sea_y != "":
 		var p := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(400, 400); p.mesh = pm
