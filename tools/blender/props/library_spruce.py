@@ -32,8 +32,9 @@ def build(name, pine, height=None):
     ob = [o for o in bpy.data.objects if o.type == "MESH"][0]
     ob.name = name
     if height:
-        f = height / ob.dimensions.z
-        ob.scale = (f, f, f)
+        zs = [(ob.matrix_world @ v.co).z for v in ob.data.vertices]
+        f = height / (max(zs) - min(zs))               # from the real world-space extent
+        ob.scale = (ob.scale.x * f, ob.scale.y * f, ob.scale.z * f)
         bpy.context.view_layer.update()
     low = min((ob.matrix_world @ v.co).z for v in ob.data.vertices)
     ob.location.z -= low + 0.3

@@ -92,7 +92,7 @@ static func _spruce(seed: int, height: float) -> Mesh:
 	_tier(k, rng, height * 0.95, height * 0.06, height * 0.12, lean)
 	return SceneUtil.kit_mesh(k, "spruce_%d" % seed, true)
 
-static func _shrub(seed: int, mat: String) -> Mesh:
+static func _shrub(seed: int, mat: String, label := "") -> Mesh:
 	var k := MeshKit.new()
 	k.ao_ground_y = 0.0; k.ao_range = 0.8; k.ao_min = 0.5
 	var rng := RandomNumberGenerator.new(); rng.seed = seed
@@ -100,7 +100,7 @@ static func _shrub(seed: int, mat: String) -> Mesh:
 		k.push(Transform3D(Basis(), Vector3(rng.randf_range(-0.4, 0.4), 0.15, rng.randf_range(-0.4, 0.4))))
 		k.rock(mat, seed * 10 + i, rng.randf_range(0.5, 0.8), Vector3(1.2, 0.75, 1.1), 2, 4)
 		k.pop()
-	return SceneUtil.kit_mesh(k, "%s_%d" % [mat, seed], true)
+	return SceneUtil.kit_mesh(k, "%s_%d" % [label if label != "" else mat, seed], true)
 
 static func _tuft(name: String, w: float, h: float) -> Mesh:
 	var k := MeshKit.new()
@@ -130,7 +130,7 @@ static func _meshes() -> Dictionary:
 	ResourceSaver.save(beach, SceneUtil.MODELS + "beach_grass_tuft.res", ResourceSaver.FLAG_COMPRESS)
 	return {
 		"spruce": [_spruce(1, 7.5), _spruce(2, 9.0), _spruce(3, 6.0)],
-		"shrub": [_shrub(1, "shrub"), _shrub(2, "shrub"), _shrub(3, "spruce")],
+		"shrub": [_shrub(1, "shrub"), _shrub(2, "shrub"), _shrub(3, "spruce", "shrub")],
 		"seaweed": [_shrub(4, "seaweed"), _shrub(5, "seaweed")],
 		"grass": [grass], "beach": [beach],
 	}
