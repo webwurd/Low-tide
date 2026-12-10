@@ -125,6 +125,10 @@ func _apply_quality() -> void:
 	env.glow_enabled = bool(Settings.v("glow"))
 	env.adjustment_brightness = float(Settings.v("brightness"))
 
+## How much of the direct sun reaches the ground: 1 clear, 0 under solid overcast.
+func sun_visibility() -> float:
+	return clampf(1.0 - (look.cloud_cover - 0.55) * 2.6, 0.0, 1.0) if look else 1.0
+
 ## Day factor: 0 at night .. 1 in full daylight.
 func daylight(minute: float) -> float:
 	return atmos.day_factor(minute)
@@ -207,7 +211,11 @@ func apply(outdoors: bool, minute: float, dd: DayData) -> void:
 	env.fog_sun_scatter = 0.35 * day * sun_vis
 	env.fog_height = TideSystem.current_height + 2.5
 	env.fog_height_density = w.height_fog
-	env.volumetric_fog_density = w.volumetric_density * fog_k
+	var shafts := AtmosphereFx.shafts_on()
+	# Light shafts: a little extra haze while the sun is up and a stronger sun scatter.
+	var shaft_k := day * sun_vis if shafts else 0.0
+	env.volumetric_fog_density = (w.volumetric_density + 0.008 * shaft_k) * fog_k
+	key_light.light_volumetric_fog_energy = 1.3 + 1.7 * shaft_k
 	env.volumetric_fog_albedo = fog_col.lightened(0.3)
 	env.volumetric_fog_emission = fog_col
 	env.volumetric_fog_emission_energy = 0.04
@@ -245,7 +253,8 @@ func _apply_indoor(minute: float) -> void:
 	env.tonemap_exposure = float(Settings.v("exposure"))
 	env.adjustment_brightness = float(Settings.v("brightness"))
 	env.glow_enabled = bool(Settings.v("glow"))
-	env.volumetric_fog_density = 0.006
+	# Indoors the haze is what makes the window shafts visible (and the dust).
+	env.volumetric_fog_density = 0.018 if AtmosphereFx.shafts_on() else 0.006
 	env.volumetric_fog_albedo = Color("d8c8b0")
 	env.volumetric_fog_emission_energy = 0.0
 	env.adjustment_saturation = 1.08
