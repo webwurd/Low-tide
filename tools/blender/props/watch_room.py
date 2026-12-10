@@ -4,11 +4,13 @@
 
 Origin: centre of the floor (floor top at y 0), door wall on +Z, like the factory shell, so the door, stair,
 weights, lights and the 16 wall colliders in interior_assets.gd stay where they are. What is new:
-  - whitewashed rubble wall with hand-made relief (40 facets, hand-displaced), granite plinth, plaster cove
+  - whitewashed rubble wall built stone by stone (each stone a bulged, hand-jittered pillow set in a recessed mortar
+    wall), granite plinth, plaster cove
   - a deep splayed window opening (0.8 m wide) at the NW position (225 deg) with granite sill and head, a 12-light sash,
     and the game's own live sky behind it ("project_window_view", "project_glass", see PropLoader)
   - a dressed granite door surround (quoined jambs, lintel and keystone, threshold) on +Z around the door prop
-  - flagstone floor, plank ceiling and three hewn beams along X at z = -1.2, 0, 1.2
+  - flagstone floor laid flag by flag (slightly domed, grout joints), plank ceiling, three hewn beams along X at
+    z = -1.2, 0, 1.2 resting on granite corbels
 Lighting is not touched here.
 """
 import math, os, sys, random
@@ -30,80 +32,48 @@ WIN_Y = 1.75
 def save_img(path, col):
     Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).save(path)
 
+def streaks(size, cells_y, cells_x):
+    """Soft horizontal trowel/brush streaks, 0..1."""
+    a = rng.random((cells_y, cells_x)).astype(np.float32)
+    im = Image.fromarray((a * 255).astype(np.uint8)).resize((size, size), Image.BICUBIC)
+    return np.asarray(im, dtype=np.float32) / 255.0
+
 def save_wash(path, size=1024):
-    """Fresh-looking lime wash over rubble: soft stone courses, brush streaks, damp at the foot. Tiles in u and v-safe."""
-    W = size * 3                                                          # paint 3 tiles wide, blur, keep the middle: no seam
-    img = Image.new("RGB", (W, size), (196, 192, 180))
-    d = ImageDraw.Draw(img)
-    y = 0
-    while y < size:
-        hgt = rnd.randint(80, 130)
-        x = -rnd.randint(0, 140)
-        while x < W:
-            w = rnd.randint(130, 280)
-            t = rnd.uniform(0.90, 1.05)
-            tone = (int(228 * t), int(224 * t), int(212 * t))
-            d.rounded_rectangle([x + 8, y + 8, x + w - 8, y + hgt - 8], radius=30, fill=tone)
-            x += w
-        y += hgt
-    img = img.filter(ImageFilter.GaussianBlur(5)).crop((size, 0, 2 * size, size))
-    col = np.asarray(img, dtype=np.float32) / 255.0
-    n = fbm(size, (2, 4, 8, 16, 48, 96), [1, .7, .5, .3, .2, .15])
-    col *= (0.93 + 0.10 * n)[..., None]
-    brush = fbm(size, (1, 24), [1, .5])                                   # long diagonal-ish brush marks
-    col *= (0.985 + 0.03 * brush)[..., None]
-    v = np.linspace(0, 1, size)[:, None]                                  # row 0 is the top of the tile; glTF v=0 is the foot
-    damp = np.clip((v - 0.62) / 0.38, 0, 1) ** 1.6                        # bottom rows of the image
-    col = col * (1 - 0.16 * damp[..., None])
-    col[..., 2] -= 0.015 * damp                                           # faint green-brown salt tide mark
-    streak = fbm(size, (1, 14), [1, .6])
-    col *= (1 - 0.07 * np.clip((streak - 0.6) * 3, 0, 1))[..., None]
-    for _ in range(6):                                                    # hairline cracks
-        x0, y0 = rnd.randint(0, size - 1), rnd.randint(0, size - 1)
+    """Lime wash sampled by every stone (each stone takes its own patch). Image bottom = damp foot of the wall."""
+    n = fbm(size, (2, 4, 8, 16, 32, 64), [1, .8, .6, .4, .3, .2])
+    col = np.array([0.90, 0.88, 0.81])[None, None] * (0.88 + 0.16 * n)[..., None]
+    st = streaks(size, 24, 6)
+    col *= (0.94 + 0.10 * st)[..., None]
+    patch = fbm(size, (3, 6), [1, .6])
+    col *= (1 - 0.14 * np.clip((patch - 0.55) * 4, 0, 1))[..., None]          # old damp / smoke bloom
+    sp = rng.random((size, size))
+    chips = (sp > 0.9992)
+    col[chips] = np.array([0.52, 0.5, 0.46])                                  # wash chipped to stone
+    col[sp < 0.0006] = np.array([0.99, 0.98, 0.94])                           # salt crystals
+    v = np.linspace(0, 1, size)[:, None]
+    damp = np.clip((v - 0.78) / 0.22, 0, 1) ** 1.3                            # bottom 22% of the image
+    col = col * (1 - 0.30 * damp[..., None]) * (1 - 0.1 * damp[..., None] * np.array([1.0, 0.2, 1.0]))
+    col = np.asarray(Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)), dtype=np.float32) / 255.0
+    im = Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)); dd = ImageDraw.Draw(im)
+    for _ in range(14):                                                       # hairline cracks
+        x0, y0 = rnd.randint(0, size - 1), rnd.randint(0, int(size * 0.7))
         pts = [(x0, y0)]
-        for _k in range(rnd.randint(8, 18)):
-            x0 += rnd.randint(-8, 8); y0 += rnd.randint(6, 18); pts.append((x0 % size, min(y0, size - 1)))
-        im = Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)); dd = ImageDraw.Draw(im)
-        for a, b in zip(pts, pts[1:]):
-            if abs(a[0] - b[0]) < 40:
-                dd.line([a, b], fill=(176, 170, 158), width=1)
-        col = np.asarray(im, dtype=np.float32) / 255.0
-    save_img(path, col)
+        for _k in range(rnd.randint(6, 14)):
+            x0 += rnd.randint(-6, 6); y0 += rnd.randint(5, 14); pts.append((x0, y0))
+        dd.line(pts, fill=(172, 166, 152), width=1)
+    save_img(path, np.asarray(im, dtype=np.float32) / 255.0)
 
-def save_granite(path, size=512):
-    """Cool grey granite: mottled, fine dark/pink/white speckle, faint horizontal tool marks."""
-    n = fbm(size, (3, 6, 12, 24, 64, 128), [1, .7, .5, .4, .3, .2])
-    col = (np.array([0.40, 0.41, 0.42]) + np.array([0.24, 0.23, 0.22]) * n[..., None])
+def save_flag(path, size=1024):
+    """Cool blue-grey granite for flagstones and dressed stone: soft mottling, a little fine grain, no popcorn."""
+    n = fbm(size, (2, 4, 8, 16, 32, 96), [1, .8, .6, .4, .3, .25])
+    col = np.array([0.40, 0.42, 0.44])[None, None] + np.array([0.18, 0.17, 0.16])[None, None] * n[..., None]
+    vein = fbm(size, (3, 7), [1, .5])
+    col *= (1 - 0.10 * np.clip((vein - 0.6) * 4, 0, 1))[..., None]
+    col *= (0.96 + 0.08 * streaks(size, 40, 40))[..., None]
     r = rng.random((size, size))
-    col[r > 0.985] = np.array([0.16, 0.16, 0.17])
-    col[r < 0.010] = np.array([0.72, 0.70, 0.68])
-    col[(r > 0.975) & (r <= 0.985)] = np.array([0.58, 0.47, 0.44])        # sparse feldspar pink, not a wash
-    tool = fbm(size, (1, 48), [0.2, 1])
-    col *= (0.96 + 0.08 * tool)[..., None]
-    save_img(path, col)
-
-def save_floor(path, size=1024):
-    """Granite flagstones (about 0.6 x 0.45 m), tinted, worn, grout dark. Planar over the 5.3 m disc."""
-    img = Image.new("RGB", (size, size), (52, 54, 56))
-    d = ImageDraw.Draw(img)
-    px = size / 5.3
-    y = 0.0
-    while y < size:
-        hgt = rnd.uniform(0.38, 0.52) * px
-        x = -rnd.uniform(0, 0.5) * px
-        while x < size:
-            w = rnd.uniform(0.5, 0.75) * px
-            t = rnd.uniform(0.78, 1.1)
-            tone = (int(110 * t), int(113 * t), int(116 * t))
-            d.rounded_rectangle([x + 3, y + 3, x + w - 3, y + hgt - 3], radius=7, fill=tone)
-            x += w
-        y += hgt
-    col = np.asarray(img.filter(ImageFilter.GaussianBlur(1.2)), dtype=np.float32) / 255.0
-    n = fbm(size, (3, 6, 12, 24, 64, 128), [1, .8, .6, .5, .4, .3])
-    col *= (0.82 + 0.3 * n)[..., None]
-    wear = fbm(size, (2, 5), [1, .6]) > 0.6
-    col[wear] = col[wear] * 0.85 + 0.1
-    col[rng.random((size, size)) > 0.9985] = np.array([0.35, 0.34, 0.33])
+    col[r > 0.9975] = np.array([0.2, 0.2, 0.21])
+    col[r < 0.0020] = np.array([0.66, 0.65, 0.64])
+    col = np.asarray(Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), dtype=np.float32) / 255.0
     save_img(path, col)
 
 def save_planks(path, size=512, boards=10):
@@ -128,14 +98,16 @@ def save_planks(path, size=512, boards=10):
         col[jy:jy + 3, sl] *= 0.4
     save_img(path, col)
 
-TEX = {k: os.path.join(OUT, f"tex_{k}.png") for k in ("wash", "floor", "granite", "ceiling", "beam", "paint", "plaster")}
-save_wash(TEX["wash"]); save_floor(TEX["floor"]); save_granite(TEX["granite"]); save_planks(TEX["ceiling"])
+TEX = {k: os.path.join(OUT, f"tex_{k}.png") for k in ("wash", "flag", "mortar", "ceiling", "beam", "paint", "plaster")}
+save_wash(TEX["wash"]); save_flag(TEX["flag"]); save_planks(TEX["ceiling"])
+K.tex_noise(TEX["mortar"], (0.46, 0.44, 0.40), (0.60, 0.58, 0.52), size=256, specks=0.01, speck_col=(0.3, 0.3, 0.28))
 K.tex_wood(TEX["beam"], (0.20, 0.15, 0.11), (0.30, 0.23, 0.17), 5, scuff=0.08, worn=(0.40, 0.32, 0.24))
 K.tex_noise(TEX["paint"], (0.80, 0.78, 0.72), (0.92, 0.90, 0.84))
 K.tex_noise(TEX["plaster"], (0.84, 0.82, 0.76), (0.94, 0.92, 0.86), scales=(2, 4, 8, 16), weights=[1, .6, .4, .2])
-M_WASH = mat_image("WhitewashedRubble", TEX["wash"], 0.92)
-M_FLOOR = mat_image("Flagstones", TEX["floor"], 0.8)
-M_GRANITE = mat_image("DressedGranite", TEX["granite"], 0.8)
+M_WASH = mat_image("WhitewashedStone", TEX["wash"], 0.92)
+M_MORTAR = mat_image("Mortar", TEX["mortar"], 0.95)
+M_FLAG = mat_image("Flagstone", TEX["flag"], 0.8)
+M_GRANITE = mat_image("DressedGranite", TEX["flag"], 0.8)
 M_CEIL = mat_image("CeilingPlanks", TEX["ceiling"], 0.85)
 M_BEAM = mat_image("HewnBeams", TEX["beam"], 0.8)
 M_PAINT = mat_image("SashPaint", TEX["paint"], 0.65)
@@ -182,10 +154,6 @@ def to_win(bm):
     for v in bm.verts:
         v.co = Vector(wp(v.co.x, v.co.y, v.co.z))
 
-def hash_noise(k, j, amp):
-    h = math.sin(k * 127.1 + j * 311.7) * 43758.5453
-    return (h - math.floor(h) - 0.5) * 2 * amp
-
 def solid_into(dst, builder):
     """Build a closed solid in a scratch bmesh with `builder`, map it to window space, copy it into dst."""
     b = bmesh.new(); builder(b); to_win(b)
@@ -194,48 +162,103 @@ def solid_into(dst, builder):
         dst.faces.new([m[v] for v in f.verts])
     b.free()
 
-# ---------------------------------------------------------------- wall: one grid, window hole cut in it
+def split_span(a_start, span, wmin, wmax):
+    """Random widths in [wmin, wmax] filling `span` exactly -> [(a0, a1), ...]."""
+    ws = []
+    while sum(ws) < span:
+        ws.append(rnd.uniform(wmin, wmax))
+    if len(ws) > 1 and sum(ws) - span > ws[-1] * 0.6:
+        ws.pop()
+    k = span / sum(ws)
+    out, a = [], a_start
+    for w in ws:
+        out.append((a, a + w * k)); a += w * k
+    return out
+
+# ---------------------------------------------------------------- wall: mortar wall + stone courses
 WY0, WY1 = 1.15, 2.45                           # window opening at the room face
-ROWS = [PLINTH, 0.62, 0.90, WY0, 1.45, 1.75, 2.05, WY1, 2.65, H - 0.18]
-JB, JT = ROWS.index(WY0), ROWS.index(WY1)
-HOLE = (WK - 1, WK)                             # facets cut out between rows JB..JT
-def wall_vert(bm, k, j):
-    kk = k % NSEG
-    ang = 2 * math.pi * kk / NSEG
-    quiet = j in (0, len(ROWS) - 1) or kk in (WK - 1, WK, WK + 1)
-    r = R + (0 if quiet else hash_noise(kk, j, 0.014))
-    return bm.verts.new((r * math.cos(ang), ROWS[j], r * math.sin(ang)))
+COURSES = ([PLINTH + i * (WY0 - PLINTH) / 3 for i in range(3)] + [WY0 + i * (WY1 - WY0) / 5 for i in range(5)]
+           + [WY1, WY1 + (H - 0.18 - WY1) / 2, H - 0.18])
+RB = R + 0.022                                   # mortar plane: stones stand proud of it
+JB, JT = COURSES.index(WY0), COURSES.index(WY1)
+HOLE = (WK - 1, WK)
 
 bm = bmesh.new()
-ring = [[wall_vert(bm, k, j) for j in range(len(ROWS))] for k in range(NSEG)]
+ring = [[bm.verts.new((RB * math.cos(2 * math.pi * k / NSEG), y, RB * math.sin(2 * math.pi * k / NSEG)))
+         for y in COURSES] for k in range(NSEG)]
 for k in range(NSEG):
-    for j in range(len(ROWS) - 1):
+    for j in range(len(COURSES) - 1):
         if k in HOLE and JB <= j < JT:
             continue
         a, b = ring[k][j], ring[(k + 1) % NSEG][j]
         c, d = ring[(k + 1) % NSEG][j + 1], ring[k][j + 1]
-        u0, u1 = 6.0 * k / NSEG, 6.0 * (k + 1) / NSEG                    # 6 whole tiles round the wall: no seam
-        v0, v1 = (ROWS[j] - PLINTH) / 2.7, (ROWS[j + 1] - PLINTH) / 2.7
-        face(bm, [a, b, c, d], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], (0, ROWS[j], 0))
+        u0, u1 = 6.0 * k / NSEG, 6.0 * (k + 1) / NSEG
+        face(bm, [a, b, c, d], [(u0, COURSES[j]), (u1, COURSES[j]), (u1, COURSES[j + 1]), (u0, COURSES[j + 1])], (0, COURSES[j], 0))
+ringco = [[tuple(v.co) for v in col] for col in ring]       # the bmesh is freed by finish_open
+finish_open("Mortar", bm, M_MORTAR)
 
-# Splayed reveal: from the room-face hole (verts WK-1..WK+1) back to a flat glazing plane.
+A_HOLE0 = 2 * math.pi * (WK - 1) / NSEG
+A_HOLE1 = 2 * math.pi * (WK + 1) / NSEG
+GAP = 0.009                                      # mortar joint half-width, metres
+
+def add_stone(bm, a0, a1, y0, y1, relief, patch):
+    g = GAP / R
+    a0 += g; a1 -= g; y0 += GAP; y1 -= GAP
+    am, ym = (a0 + a1) / 2, (y0 + y1) / 2
+    am += rnd.uniform(-0.12, 0.12) * (a1 - a0); ym += rnd.uniform(-0.12, 0.12) * (y1 - y0)
+    cols, rows = (a0, am, a1), (y0, ym, y1)
+    vs = []
+    for j, y in enumerate(rows):
+        row = []
+        for i, a in enumerate(cols):
+            if i == 1 and j == 1:   r = RB - relief
+            elif i == 1 or j == 1:  r = RB - relief * rnd.uniform(0.38, 0.55)
+            else:                   r = RB - relief * rnd.uniform(0.0, 0.18)   # chipped, uneven corners
+            row.append(bm.verts.new((r * math.cos(a), y, r * math.sin(a))))
+        vs.append(row)
+    u0, v0, du, dv = patch
+    uvs = [[(u0 + du * i / 2, v0 + dv * j / 2) for i in range(3)] for j in range(3)]
+    for j in range(2):
+        for i in range(2):
+            face(bm, [vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]],
+                 [uvs[j][i], uvs[j][i + 1], uvs[j + 1][i + 1], uvs[j + 1][i]], (0, rows[0], 0))
+
+sb = bmesh.new()
+for j in range(len(COURSES) - 1):
+    y0, y1 = COURSES[j], COURSES[j + 1]
+    inside = JB <= j < JT
+    if inside:
+        runs = split_span(A_HOLE1, 2 * math.pi - (A_HOLE1 - A_HOLE0), 0.30 / R, 0.72 / R)
+    else:
+        runs = split_span(rnd.uniform(0, 6.28), 2 * math.pi, 0.30 / R, 0.72 / R)
+    for (a0, a1) in runs:
+        relief = rnd.uniform(0.022, 0.05) if (y1 - y0) > 0.2 else rnd.uniform(0.018, 0.035)
+        if j == 0:   v0 = rnd.uniform(0.0, 0.1)                       # damp foot: bottom of the texture
+        elif j == 1: v0 = rnd.uniform(0.1, 0.25)
+        else:        v0 = rnd.uniform(0.3, 0.85)
+        patch = (rnd.uniform(0.0, 0.8), v0, 0.18, 0.11)
+        add_stone(sb, a0, a1, y0, y1, relief, patch)
+finish_open("Stones", sb, M_WASH)
+
+# Splayed reveal: from the mortar-plane hole edge back to a flat glazing plane (plaster).
 DEPTH = 0.30
 BW, BY0, BY1 = 0.26, 1.30, 2.30
-def yb(j):                                                   # room-face row -> glazing row
-    return BY0 + (ROWS[j] - WY0) / (WY1 - WY0) * (BY1 - BY0)
+def yb(j):
+    return BY0 + (COURSES[j] - WY0) / (WY1 - WY0) * (BY1 - BY0)
+bm = bmesh.new()
+rg = [[bm.verts.new(c) for c in ringco[k]] for k in (WK - 1, WK, WK + 1)]            # copies of the three edge columns
 Lb = {j: bm.verts.new(wp(-BW, yb(j), DEPTH)) for j in range(JB, JT + 1)}
 Rb = {j: bm.verts.new(wp(BW, yb(j), DEPTH)) for j in range(JB, JT + 1)}
 Bm, Tm = bm.verts.new(wp(0, BY0, DEPTH)), bm.verts.new(wp(0, BY1, DEPTH))
 TO = wp(0, 1.8, 0.1)
 def rv(vs):
-    face(bm, vs, [(0.30, 0.50), (0.34, 0.50), (0.34, 0.54), (0.30, 0.54)], TO)   # a small clean patch of wash
-# NB: the window's "left" is the lower-index side (u negative runs towards smaller k via U_AX)
+    face(bm, vs, [(0.30, 0.50), (0.34, 0.50), (0.34, 0.54), (0.30, 0.54)], TO)
 for j in range(JB, JT):
-    rv([ring[WK + 1][j], ring[WK + 1][j + 1], Lb[j + 1], Lb[j]])
-    rv([ring[WK - 1][j], ring[WK - 1][j + 1], Rb[j + 1], Rb[j]])
-rv([ring[WK - 1][JB], ring[WK][JB], Bm, Rb[JB]]); rv([ring[WK][JB], ring[WK + 1][JB], Lb[JB], Bm])
-rv([ring[WK - 1][JT], ring[WK][JT], Tm, Rb[JT]]); rv([ring[WK][JT], ring[WK + 1][JT], Lb[JT], Tm])
-finish_open("Wall", bm, M_WASH)
+    rv([rg[2][j], rg[2][j + 1], Lb[j + 1], Lb[j]])
+    rv([rg[0][j], rg[0][j + 1], Rb[j + 1], Rb[j]])
+rv([rg[0][JB], rg[1][JB], Bm, Rb[JB]]); rv([rg[1][JB], rg[2][JB], Lb[JB], Bm])
+rv([rg[0][JT], rg[1][JT], Tm, Rb[JT]]); rv([rg[1][JT], rg[2][JT], Lb[JT], Tm])
+finish_open("Reveal", bm, M_PLASTER)
 
 # ---------------------------------------------------------------- plinth and cove
 def revolve_open(name, prof, mat, vscale):
@@ -251,22 +274,59 @@ def revolve_open(name, prof, mat, vscale):
             while u - ref > 0.5: u -= 1
             while ref - u > 0.5: u += 1
             l[uv].uv = (u * 6.0, l.vert.co.y * vscale)
-    bmesh.ops.reverse_faces(b, faces=b.faces)                           # lathe winds outwards; we look from inside
+    bmesh.ops.reverse_faces(b, faces=b.faces)
     finish_open(name, b, mat)
 
-revolve_open("Plinth", [(R - 0.02, 0.0), (R - 0.05, 0.02), (R - 0.05, 0.27), (R - 0.02, 0.31), (R, PLINTH)], M_GRANITE, 1.5)
+revolve_open("Plinth", [(R + 0.015, 0.0), (R - 0.04, 0.02), (R - 0.05, 0.27), (R - 0.02, 0.31), (R + 0.01, PLINTH)], M_GRANITE, 0.8)
 revolve_open("Cove", [(R, H - 0.18), (R - 0.02, H - 0.12), (R - 0.07, H - 0.05), (R - 0.10, H)], M_PLASTER, 1.0)
 
-# ---------------------------------------------------------------- floor and ceiling discs
+# ---------------------------------------------------------------- floor: grout disc + flags laid in running bond
 bm = bmesh.new()
-c = bm.verts.new((0, 0, 0))
-rim = [bm.verts.new(((R + 0.02) * math.cos(2 * math.pi * k / NSEG), 0, (R + 0.02) * math.sin(2 * math.pi * k / NSEG))) for k in range(NSEG)]
-S = 2 * (R + 0.02)
+c = bm.verts.new((0, -0.014, 0))
+rim = [bm.verts.new(((R + 0.02) * math.cos(2 * math.pi * k / NSEG), -0.014, (R + 0.02) * math.sin(2 * math.pi * k / NSEG))) for k in range(NSEG)]
 for k in range(NSEG):
     pts = (c, rim[k], rim[(k + 1) % NSEG])
-    face(bm, list(pts), [(p.co.x / S + 0.5, p.co.z / S + 0.5) for p in pts], (0, 1, 0))
-finish_open("Floor", bm, M_FLOOR)
+    face(bm, list(pts), [(0.5 + p.co.x * 0.4, 0.5 + p.co.z * 0.4) for p in pts], (0, 1, 0))
+finish_open("Grout", bm, M_MORTAR)
 
+fb = bmesh.new()
+def clip(x, z):
+    r = math.hypot(x, z)
+    k = min(1.0, (R + 0.005) / r) if r > 0 else 1.0
+    return x * k, z * k
+y = -R - 0.2
+while y < R + 0.2:
+    hgt = rnd.uniform(0.40, 0.52)
+    x = -R - rnd.uniform(0, 0.7)
+    while x < R + 0.2:
+        w = rnd.uniform(0.50, 0.80)
+        cx, cz = x + w / 2, y + hgt / 2
+        if math.hypot(cx, cz) < R + 0.12:
+            x0, x1, z0, z1 = x + 0.012, x + w - 0.012, y + 0.012, y + hgt - 0.012
+            xm, zm = (x0 + x1) / 2, (z0 + z1) / 2
+            dome = rnd.uniform(0.007, 0.014)
+            tilt = rnd.uniform(-0.003, 0.003)
+            vs = []
+            for jj, zz in enumerate((z0, zm, z1)):
+                row = []
+                for ii, xx in enumerate((x0, xm, x1)):
+                    h = -0.010 + (0.010 + dome if (ii == 1 and jj == 1) else (0.008 if (ii == 1 or jj == 1) else 0.0))
+                    h += tilt * (ii - 1)
+                    px, pz = clip(xx, zz)
+                    row.append(fb.verts.new((px, h, pz)))
+                vs.append(row)
+            pu, pv = rnd.uniform(0, 0.78), rnd.uniform(0, 0.78)
+            uvs = [[(pu + 0.22 * i / 2, pv + 0.22 * j / 2) for i in range(3)] for j in range(3)]
+            for j in range(2):
+                for i in range(2):
+                    q = [vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]]
+                    if len({tuple(v.co) for v in q}) == 4:
+                        face(fb, q, [uvs[j][i], uvs[j][i + 1], uvs[j + 1][i + 1], uvs[j + 1][i]], (0, 5, 0))
+        x += w
+    y += hgt
+finish_open("Flags", fb, M_FLAG)
+
+# ---------------------------------------------------------------- ceiling disc
 bm = bmesh.new()
 c = bm.verts.new((0, H, 0))
 rim = [bm.verts.new(((R - 0.1) * math.cos(2 * math.pi * k / NSEG), H, (R - 0.1) * math.sin(2 * math.pi * k / NSEG))) for k in range(NSEG)]
@@ -283,18 +343,22 @@ for bz in (-1.2, 0.0, 1.2):
 uv_box(bm, 1.2)
 finish("Beams", bm, M_BEAM, bevel=0.012)
 
-# ---------------------------------------------------------------- granite: door surround, window sill and head
+# ---------------------------------------------------------------- granite: door surround, window sill and head, beam corbels
 bm = bmesh.new()
-DZ = 2.42                                        # surround blocks stand proud of the wall (inner face z 2.29)
+DZ = 2.42
 for sx in (-1, 1):
-    for i in range(6):                           # alternating long and short quoin stones
+    for i in range(6):
         w = 0.27 if i % 2 == 0 else 0.44
         box(bm, sx * (0.70 + w / 2), 0.18 + i * 0.37, DZ, w - 0.012, 0.36, 0.26)
-box(bm, 0, 2.30, DZ, 1.95, 0.30, 0.26)           # lintel
-box(bm, 0, 2.30 + 0.20, DZ + 0.02, 0.50, 0.20, 0.26)   # keystone block
-box(bm, 0, 0.03, DZ, 1.6, 0.06, 0.60)            # threshold
-solid_into(bm, lambda b: box(b, 0, WY0 - 0.02, 0.07, 1.04, 0.10, 0.68))          # sill, proud 0.08 into the room
-solid_into(bm, lambda b: box(b, 0, WY1 + 0.08, 0.06, 1.0, 0.20, 0.52))           # head
+box(bm, 0, 2.30, DZ, 1.95, 0.30, 0.26)
+box(bm, 0, 2.30 + 0.20, DZ + 0.02, 0.50, 0.20, 0.26)
+box(bm, 0, 0.03, DZ, 1.6, 0.06, 0.60)
+solid_into(bm, lambda b: box(b, 0, WY0 - 0.02, 0.07, 1.04, 0.10, 0.68))
+solid_into(bm, lambda b: box(b, 0, WY1 + 0.08, 0.06, 1.0, 0.20, 0.52))
+for bz in (-1.2, 0.0, 1.2):                      # corbels under each beam end
+    ex = math.sqrt(max(0.0, (R - 0.1) ** 2 - bz ** 2))
+    for sx in (-1, 1):
+        box(bm, sx * (ex - 0.12), H - 0.30, bz, 0.30, 0.16, 0.26)
 uv_box(bm, 1.2)
 finish("Granite", bm, M_GRANITE, bevel=0.008)
 
@@ -309,9 +373,9 @@ wbox(0, BY1 - 0.02, GD, 2 * BW + 0.04, 0.045, 0.05)
 wbox(-BW + 0.01, (BY0 + BY1) / 2, GD, 0.045, bh, 0.05)
 wbox(BW - 0.01, (BY0 + BY1) / 2, GD, 0.045, bh, 0.05)
 for x in (-BW / 3, BW / 3):
-    wbox(x, (BY0 + BY1) / 2, GD, 0.025, bh, 0.04)                    # two mullions: three columns
+    wbox(x, (BY0 + BY1) / 2, GD, 0.025, bh, 0.04)
 for t in (0.25, 0.5, 0.75):
-    wbox(0, BY0 + bh * t, GD, 2 * BW, 0.022, 0.04)                   # three rails: four rows
+    wbox(0, BY0 + bh * t, GD, 2 * BW, 0.022, 0.04)
 uv_box(bt, 1.5)
 finish("Sash", bt, M_PAINT)
 
