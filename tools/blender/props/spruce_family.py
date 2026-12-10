@@ -18,9 +18,9 @@ from prop_kit import bmesh, Image, np, finish, mat_image
 #   h: height, lean: trunk lean scale, whorls: count, base_n/top_n: branches per whorl at the bottom/top,
 #   len: max branch length as a fraction of height, flag: strength of the wind flagging, s: tiny variation seed
 VARIANTS = {
-    1: dict(seed=11, h=7.5, lean=1.0, whorls=19, base_n=6, top_n=3, len=0.25, flag=0.40, low=0.12),
-    2: dict(seed=22, h=9.0, lean=0.7, whorls=17, base_n=6, top_n=3, len=0.21, flag=0.45, low=0.17),
-    3: dict(seed=33, h=6.0, lean=1.7, whorls=12, base_n=5, top_n=3, len=0.30, flag=0.75, low=0.09),
+    1: dict(seed=11, h=7.5, lean=1.0, whorls=19, base_n=6, top_n=3, len=0.30, flag=0.40, low=0.12),
+    2: dict(seed=22, h=9.0, lean=0.7, whorls=17, base_n=6, top_n=3, len=0.25, flag=0.45, low=0.17),
+    3: dict(seed=33, h=6.0, lean=1.7, whorls=12, base_n=5, top_n=3, len=0.36, flag=0.75, low=0.09),
 }
 UP = np.array([0.0, 1.0, 0.0])
 
@@ -79,74 +79,55 @@ def build(index):
                 ctr = trunk_at(cen[1]); rad = cen - ctr; rad[1] = 0
                 T.tri(*tri, rad)
 
-    # ---------------------------------------------------------- foliage
+    # ---------------------------------------------------------- foliage: stacked scalloped skirts
     N = Mesh()
-    WIND = 0.0                    # wind blows from +x (azimuth 0)
-    PROF = [0.9, 1.0, 0.7, 0.2]
-    TS = [0.2, 0.5, 0.78, 1.0]
-
-    def spray(base, az, L, W, f, shade, drop_k):
-        d = np.array([math.cos(az), 0.0, math.sin(az)]); side = np.array([-d[2], 0.0, d[0]])
-        def spine(t):
-            y = -drop_k * L * t + 0.42 * L * t ** 3
-            return base + d * L * t + np.array([0, y, 0])
-        S = [spine(t) + UP * W * 0.10 for t in TS]
-        sid = []
-        # Per side: notches N_k (inset) and finger tips T_k between consecutive notches.
-        verts_top = {}; verts_bot = {}
-        def col(kind, k, bottom):
-            tip = {"S": 0.45, "N": 0.65, "T": 1.0}[kind]
-            tt = TS[min(k, 3)]
-            c = np.array([lerp(0.80, 1.0, tip * (0.4 + 0.6 * tt)), lerp(0.80, 1.0, tip * (0.4 + 0.6 * tt)), lerp(0.80, 0.78, tip)])
-            c = c * ao(S[min(k, 3)][1]) * shade
-            return c * (np.array([0.62, 0.68, 0.74]) if bottom else 1.0)
+    def skirt(y, R_of, f, shade, nf, az0, centre, drop_k):
+        """One tier: nf drooping fingers around the trunk, radius R_of(azimuth), centred on `centre`."""
+        az = [az0 + 2 * math.pi * i / nf for i in range(nf)]
+        def P(a, rr, yy): return centre + np.array([math.cos(a) * rr, yy, math.sin(a) * rr])
+        def colr(k, bottom):
+            c = {"in": (0.62, 0.74, 0.74), "n": (0.82, 0.92, 0.82), "m": (0.92, 1.0, 0.86), "t": (1.0, 1.0, 0.78)}[k]
+            return np.array(c) * ao(y) * shade * (np.array([0.62, 0.68, 0.74]) if bottom else 1.0)
         for bottom in (False, True):
-            dz = UP * (-W * 0.05 if bottom else 0.0)
-            store = verts_bot if bottom else verts_top
-            for k in range(4): store[("S", k)] = N.v(S[k] + dz, col("S", k, bottom))
-            for sgn in (-1, 1):
-                for k in range(4):
-                    w = W * PROF[k]
-                    store[("N", sgn, k)] = N.v(S[k] + side * sgn * w * 0.30 + UP * w * 0.02 + dz, col("N", k, bottom))
-                for k in range(3):
-                    w = W * PROF[k] * 0.5 + W * PROF[k + 1] * 0.5
-                    mid = (S[k] + S[k + 1]) / 2
-                    store[("T", sgn, k)] = N.v(mid + side * sgn * w * 0.9 + d * w * 0.95 - UP * w * 0.26 + dz, col("T", k, bottom))
-            apex = S[3] + d * L * 0.10 - UP * W * 0.10 + dz
-            store["A"] = N.v(apex, col("T", 3, bottom))
-        for bottom in (False, True):
-            st = verts_bot if bottom else verts_top
             ref = -UP if bottom else UP
-            for sgn in (-1, 1):
-                for k in range(3):
-                    a, b = st[("S", k)], st[("S", k + 1)]
-                    n0, n1, tp = st[("N", sgn, k)], st[("N", sgn, k + 1)], st[("T", sgn, k)]
-                    N.tri(a, b, n1, ref); N.tri(a, n1, n0, ref)
-                    N.tri(n0, n1, tp, ref)
-                N.tri(st[("S", 3)], st[("N", sgn, 3)], st["A"], ref)
+            dz = -0.05 * R_of(0) * 0 if not bottom else 0
+            tips = []; notch = []; ridge = []; inner = []
+            for i, a in enumerate(az):
+                R = R_of(a) * (1.0 if i % 2 == 0 else 0.84)      # alternating long and short fingers
+                inner.append(N.v(P(a, R * 0.16, 0.10 * R), colr("in", bottom)))
+                ridge.append(N.v(P(a, R * 0.58, 0.06 * R - drop_k * R * 0.35 + (-0.04 * R if bottom else 0)), colr("m", bottom)))
+                tips.append(N.v(P(a, R, -drop_k * R - (0.03 * R if bottom else 0)), colr("t", bottom)))
+            for i, a in enumerate(az):
+                a2 = az[(i + 1) % nf]; am = (a + (a2 if a2 > a else a2 + 2 * math.pi)) / 2
+                Rn = (R_of(a) + R_of(a2)) / 2 * 0.92
+                notch.append(N.v(P(am, Rn * 0.62, 0.02 * Rn - drop_k * Rn * 0.22 + (-0.04 * Rn if bottom else 0)), colr("n", bottom)))
+            for i in range(nf):
+                j = (i + 1) % nf; pn = notch[i - 1]
+                N.tri(pn, tips[i], ridge[i], ref); N.tri(tips[i], notch[i], ridge[i], ref)
+                N.tri(inner[i], pn, ridge[i], ref); N.tri(inner[i], ridge[i], notch[i], ref)
+                N.tri(inner[i], notch[i], inner[j], ref)
+            # close the middle
+            if not bottom:
+                for i in range(1, nf - 1): N.tri(inner[0], inner[i], inner[i + 1], ref)
+            else:
+                for i in range(1, nf - 1): N.tri(inner[0], inner[i], inner[i + 1], ref)
 
-    # whorls
-    ys = [lerp(H * v["low"], H * 0.94, (i / (v["whorls"] - 1)) ** 0.92) for i in range(v["whorls"])]
-    for i, y in enumerate(ys):
+    # whorls (tiers): golden-angle rotation, smooth conic radius, windward side held in by a smooth function
+    for i in range(v["whorls"]):
         f = i / (v["whorls"] - 1)
-        n = int(round(lerp(v["base_n"], v["top_n"], sstep(0.05, 0.95, f))))
-        Lmax = H * v["len"] * (1 - f) ** 0.95 + H * 0.035
+        y = lerp(H * v["low"], H * 0.95, f ** 0.92)
+        R0 = H * v["len"] * (1 - f) ** 0.9 + H * 0.03
+        nf = 10 if f < 0.5 else (8 if f < 0.8 else 6)
+        centre = trunk_at(y) + np.array([-v["flag"] * 0.22 * R0, 0, 0])      # crown skewed to leeward
+        def R_of(a, R0=R0, f=f):
+            cx = math.cos(a)
+            return R0 * (1 - v["flag"] * sstep(-0.2, 0.9, cx)) * (1 + 0.08 * math.sin(3 * a + f * 6))
         az0 = math.radians(137.5) * i
-        for k in range(n):
-            az = az0 + 2 * math.pi * k / n + rnd.uniform(-0.05, 0.05)
-            cx = math.cos(az - WIND)
-            wind = sstep(-0.1, 0.95, cx)
-            if cx > 0.7 and f < 0.2: continue                        # windward lower limbs are gone
-            L = Lmax * (1 - v["flag"] * wind) * rnd.uniform(0.96, 1.04) * (1 + 0.10 * max(0, -cx))
-            W = L * 0.48 + 0.05
-            spray(trunk_at(y), az, L, W, f, 1.0 - 0.06 * (1 - f), lerp(0.30, 0.18, f) + 0.06 * wind)
-    # leader: a short upright feathered tip
-    top = trunk_at(H * 0.95)
-    for k in range(3):
-        az = 2 * math.pi * k / 3 + 0.5
-        spray(top - np.array([0, 0.25, 0]), az, H * 0.05, H * 0.02, 1.0, 1.0, -0.5)
-    N.tri  # noqa
-
+        skirt(y, R_of, f, 1.0 - 0.14 * (i % 2) - 0.05 * (1 - f), nf, az0, centre, lerp(0.34, 0.24, f))
+        # a second, shorter row between the fingers of the first fills the tier out
+        skirt(y - H * 0.02, lambda a, R_of=R_of: R_of(a) * 0.80, f, 0.92, nf, az0 + math.pi / nf, centre, lerp(0.40, 0.30, f))
+    # leader
+    skirt(H * 0.955, lambda a: H * 0.035, 1.0, 1.0, 5, 0.3, trunk_at(H * 0.955), 1.1)
     # ---------------------------------------------------------- dead stubs (leeward, regular)
     for i, (y, az) in enumerate([(0.55, 2.7), (1.05, 3.6), (1.5, 2.2), (2.0, 4.0)]):
         if y > H * 0.3: continue
