@@ -17,7 +17,7 @@ import bpy, bmesh
 from mathutils import Vector
 
 BASE_Y = -0.32
-GRANITE = (0.15, 0.142, 0.14)       # linear; the painterly shader lifts it with the sky
+GRANITE = (0.20, 0.19, 0.18)       # linear; the painterly shader lifts it with the sky
 LICHEN = (0.20, 0.25, 0.13)
 
 def build(name, fbx, size=2.0, spin=0.0):
@@ -55,17 +55,16 @@ def build(name, fbx, size=2.0, spin=0.0):
         for li in p.loop_indices:
             v = me.vertices[loops[li].vertex_index].co
             h = ((ob.matrix_world @ v).z - (BASE_Y)) / (height if height > 0 else 1)      # 0 at the foot, 1 at the top
-            c = Vector((1.0, 1.0, 1.0))
-            ao = 0.60 + 0.40 * min(1.0, h / 0.35)                                       # contact darkening
+            c = Vector((0.80, 0.78, 0.77))                                                # dry granite (multiplier, never above 1)
+            ao = 0.62 + 0.38 * min(1.0, h / 0.35)                                       # contact darkening
             wet = 1.0 - min(1.0, max(0.0, (h - 0.10) / 0.18))                           # tide-wet foot
             bar = max(0.0, 1.0 - abs(h - 0.34) / 0.07)                                  # pale barnacle line
-            c = c * (1 - wet) + Vector((0.45, 0.55, 0.65)) * wet
-            c = c * (1 - 0.5 * bar) + Vector((2.0, 1.9, 1.7)) * 0.5 * bar
-            warm = 0.92 + 0.14 * h                                                       # warm top, cool foot
-            c = Vector((c.x * warm, c.y * (0.96 + 0.06 * h), c.z * (1.02 - 0.10 * h)))
+            c = c * (1 - wet) + Vector((0.40, 0.48, 0.58)) * wet
+            c = c * (1 - 0.7 * bar) + Vector((1.0, 0.98, 0.92)) * 0.7 * bar
+            c = Vector((c.x * (0.92 + 0.08 * h), c.y * (0.96 + 0.04 * h), c.z * (1.0 - 0.06 * h)))   # warm top, cool foot
             if lich:
-                c = Vector((LICHEN[0] / GRANITE[0], LICHEN[1] / GRANITE[1], LICHEN[2] / GRANITE[2])) * 1.0
-            lay.data[li].color = (min(c.x, 1.6) * ao, min(c.y, 1.6) * ao, min(c.z, 1.6) * ao, 1.0)
+                c = Vector((0.62, 0.82, 0.42))
+            lay.data[li].color = (min(c.x, 1.0) * ao, min(c.y, 1.0) * ao, min(c.z, 1.0) * ao, 1.0)
     me.color_attributes.active_color = lay
     for p in me.polygons: p.use_smooth = False
     bpy.ops.object.select_all(action="SELECT")
