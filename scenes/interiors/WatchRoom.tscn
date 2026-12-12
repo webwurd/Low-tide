@@ -312,7 +312,7 @@ omni_attenuation = 1.4
 [node name="Window" type="SpotLight3D" parent="." groups=["window_light"]]
 transform = Transform3D(-0.763386, 0.39195, -0.513436, 0, 0.794864, 0.606788, 0.645942, 0.463214, -0.606788, -2.4, 2.6, -2.4)
 light_color = Color(0.72549, 0.803922, 0.878431, 1)
-light_energy = 2.0
+light_energy = 2.8
 light_volumetric_fog_energy = 2.0
 shadow_enabled = true
 spot_range = 8.0

@@ -49,6 +49,18 @@ static func painterly_from(src: Material) -> Material:
 		if ResourceLoader.exists(path):
 			return load(path)
 	var b := src as BaseMaterial3D
+	if b != null and (b.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR or b.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH):
+		# Cut-out foliage keeps its own material but joins the painterly look: matte, no gloss,
+		# slightly muted and cooled so library trees sit with the generated ones, and it dissolves
+		# as the camera nears so branch cards never fill the lens.
+		var f := b.duplicate() as BaseMaterial3D
+		f.roughness = 1.0
+		f.metallic_specular = 0.0
+		f.albedo_color = b.albedo_color.lerp(Color(0.62, 0.7, 0.66), 0.18)
+		f.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		f.distance_fade_min_distance = 0.6
+		f.distance_fade_max_distance = 1.6
+		return f
 	if b == null or b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		return src
 	if _prop_shader == null:

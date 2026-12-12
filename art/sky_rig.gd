@@ -4,7 +4,7 @@ class_name SkyRig extends Node
 ## values come from the Atmosphere (time of day) and WeatherLook (per-day
 ## weather) resources so art can tune them without touching code.
 
-const INDOOR_AMBIENT := Color("6a5846")
+const INDOOR_AMBIENT := Color("56607c")
 
 var atmos: Atmosphere
 var env: Environment
@@ -253,7 +253,7 @@ func _apply_indoor(minute: float) -> void:
 		env.fog_enabled = false
 		key_light.visible = false
 	env.ambient_light_color = INDOOR_AMBIENT
-	env.ambient_light_energy = 0.35
+	env.ambient_light_energy = 0.4
 	env.tonemap_exposure = float(Settings.v("exposure"))
 	env.adjustment_brightness = float(Settings.v("brightness"))
 	env.glow_enabled = bool(Settings.v("glow"))

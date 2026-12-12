@@ -73,7 +73,7 @@ static func _window_light(root: Node, name: String, pos: Vector3, aim: Vector3) 
 	var s := SpotLight3D.new()
 	s.name = name
 	s.light_color = Color("b9cde0")
-	s.light_energy = 2.0
+	s.light_energy = 2.8
 	s.spot_range = 8.0
 	s.spot_angle = 38.0
 	s.spot_angle_attenuation = 1.3

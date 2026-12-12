@@ -41,9 +41,9 @@ static func build_all() -> void:
 	P["bark"] = ["4d3d32", "bark", 1.2, {"roughness": 0.95, "normal_strength": 1.2}]
 	P["shrub"] = ["5d5a36", "moss", 1.0, {"roughness": 0.95, "wrap": 0.7, "rim_strength": 0.6, "macro_strength": 0.4, "macro_tint": Color("ffd8a0"), "object_space": false}]
 	# Interiors
-	P["plaster"] = ["d6ccba", "plaster", 0.5, {"roughness": 0.82, "normal_strength": 0.4, "rough_contrast": 0.7, "damp_patch": 0.55, "cavity": 0.55}]
-	P["plaster_cool"] = ["aeb4b4", "plaster", 0.5, {"roughness": 0.82, "normal_strength": 0.4, "rough_contrast": 0.7, "damp_patch": 0.5, "cavity": 0.55}]
-	P["wainscot"] = ["5d6e66", "clapboard", 1.6, {"roughness": 0.5, "normal_strength": 0.8, "rough_contrast": 1.0, "wear": 0.7, "cavity": 0.5}]
+	P["plaster"] = ["d6ccba", "plaster", 0.5, {"roughness": 0.82, "normal_strength": 0.4, "rough_contrast": 0.6, "damp_patch": 0.25, "cavity": 0.35}]
+	P["plaster_cool"] = ["aeb4b4", "plaster", 0.5, {"roughness": 0.82, "normal_strength": 0.4, "rough_contrast": 0.6, "damp_patch": 0.25, "cavity": 0.35}]
+	P["wainscot"] = ["5d6e66", "clapboard", 1.6, {"roughness": 0.5, "normal_strength": 0.8, "rough_contrast": 0.8, "wear": 0.6, "cavity": 0.3}]
 	P["wood_floor"] = ["6e4c33", "wood", 0.6, {"roughness": 0.45, "normal_strength": 0.6, "specular": 0.5, "rough_contrast": 1.2, "wear": 0.5, "cavity": 0.6, "damp_patch": 0.25}]
 	P["wood_warm"] = ["7a5232", "wood", 0.9, {"roughness": 0.42, "normal_strength": 0.5, "specular": 0.5, "rough_contrast": 1.1, "wear": 0.6, "cavity": 0.5}]
 	P["wood_beam"] = ["4a3526", "wood", 0.5, {"roughness": 0.7, "normal_strength": 1.0, "rough_contrast": 0.9, "wear": 0.4, "cavity": 0.6}]

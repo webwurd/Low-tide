@@ -440,8 +440,7 @@ func _build_rain() -> void:
 	var m := StandardMaterial3D.new()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_color = Color(0.8, 0.86, 0.92, 0.32)
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	m.roughness = 0.2
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED   # lit streaks glowed orange beside the dock lamp
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.disable_receive_shadows = true
 	streak.material = m
