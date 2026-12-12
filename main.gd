@@ -17,6 +17,7 @@ var sky_rig: SkyRig
 var env: Environment                 # = sky_rig.env (kept for tests and tools)
 var sun: DirectionalLight3D          # = sky_rig.key_light (sun by day, moon by night)
 var rain: GPUParticles3D
+var fx: AtmosphereFx
 var title_cam: Camera3D
 var tender: Node3D
 var _title_t := 0.0
@@ -70,6 +71,9 @@ func _ready() -> void:
 	add_child(player)
 	player.swept.connect(_on_swept)
 	_build_rain()
+	fx = AtmosphereFx.new()
+	fx.name = "AtmosphereFx"
+	add_child(fx)
 	hud = HUD.new()
 	hud.player = player
 	add_child(hud)
@@ -103,7 +107,10 @@ func _ready() -> void:
 	tender.name = "Tender"
 	var hull := MeshInstance3D.new()
 	hull.mesh = load("res://assets/models/tender.res")
+	hull.name = "Hull"
+	hull.set_meta("prop", "tender")
 	tender.add_child(hull)
+	PropLoader.apply_overrides(tender)     # swaps in assets/models/tender.glb (Blender hull)
 	tender.visible = false
 	add_child(tender)
 	hud.prologue.shot_requested.connect(func(i, secs):
@@ -433,8 +440,7 @@ func _build_rain() -> void:
 	var m := StandardMaterial3D.new()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_color = Color(0.8, 0.86, 0.92, 0.32)
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	m.roughness = 0.2
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED   # lit streaks glowed orange beside the dock lamp
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.disable_receive_shadows = true
 	streak.material = m
@@ -462,7 +468,9 @@ func _apply_lighting() -> void:
 		rain.emitting = false
 		var o := sky_rig.outside_colors(GameClock.minute_of_day, dd)
 		interiors.set_outside(_daylight() * dd.light_scale, o[0], o[1], o[2])
+		fx.update(false, GameClock.minute_of_day, sky_rig, player.global_position, interiors)
 		return
+	fx.update(true, GameClock.minute_of_day, sky_rig, player.global_position, interiors)
 	island.set_lamp(DayDirector.lamp_lit, DayDirector.weights_wound, _daylight())
 	rain.emitting = dd.rain
 	rain.global_position = player.global_position + Vector3(0, 14, 0)

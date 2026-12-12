@@ -10,7 +10,7 @@ class_name ChecklistView extends Node3D
 
 const HIDDEN_POS := Vector3(-0.28, -0.85, -0.42)
 const HIDDEN_ROT := Vector3(0.9, 0.2, 0.1)
-const SHOWN_POS := Vector3(-0.10, -0.24, -0.50)
+const SHOWN_POS := Vector3(-0.12, -0.29, -0.54)
 const SHOWN_ROT := Vector3(0.95, 0.05, 0.0)
 
 var raise := 0.0                       # 0 lowered .. 1 raised
@@ -63,7 +63,7 @@ func apply_texture(prop: Node) -> void:
 	# Paper reads as paper in any room light: a little of the page is emitted.
 	m.emission_enabled = true
 	m.emission_texture = viewport.get_texture()
-	m.emission_energy_multiplier = 0.55
+	m.emission_energy_multiplier = 0.3
 	paper.set_surface_override_material(0, m)
 
 ## Raise for `seconds` (after `delay`). Counts down only while the clipboard is allowed.

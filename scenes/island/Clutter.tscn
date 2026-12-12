@@ -1,0 +1,381 @@
+[gd_scene load_steps=8 format=3]
+
+[sub_resource type="BoxMesh" id="BoxMesh_ph"]
+size = Vector3(0.02, 0.02, 0.02)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0"]
+size = Vector3(0.95, 0.42, 0.56)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(0.7, 0.3, 0.42)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2"]
+size = Vector3(0.58, 0.88, 0.58)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3"]
+size = Vector3(4.3, 0.62, 1.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4"]
+size = Vector3(0.5, 0.95, 1.55)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5"]
+size = Vector3(2.5, 1.7, 0.4)
+
+[node name="Clutter" type="Node3D"]
+
+[node name="lobster_trap_0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1.05, 4.700, 30.2)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_0_body" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1.05, 4.700, 30.2)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_0_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="lobster_trap_1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9992, 0, 0.039989, 0, 1, 0, -0.039989, 0, 0.9992, -1.05, 5.020, 30.2)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_1_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9992, 0, 0.039989, 0, 1, 0, -0.039989, 0, 0.9992, -1.05, 5.020, 30.2)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_1_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="lobster_trap_2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9968, 0, 0.079915, 0, 1, 0, -0.079915, 0, 0.9968, -1.05, 5.340, 30.2)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_2_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9968, 0, 0.079915, 0, 1, 0, -0.079915, 0, 0.9968, -1.05, 5.340, 30.2)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_2_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="lobster_trap_3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.99875, 0, -0.049979, 0, 1, 0, 0.049979, 0, 0.99875, -1.05, 4.700, 31.45)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_3_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.99875, 0, -0.049979, 0, 1, 0, 0.049979, 0, 0.99875, -1.05, 4.700, 31.45)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_3_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="lobster_trap_4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9998, 0, -0.019999, 0, 1, 0, 0.019999, 0, 0.9998, -1.05, 5.020, 31.45)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_4_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9998, 0, -0.019999, 0, 1, 0, 0.019999, 0, 0.9998, -1.05, 5.020, 31.45)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_4_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="lobster_trap_5" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.85252, 0, 0.52269, 0, 1, 0, -0.52269, 0, 0.85252, 1.0, 4.700, 26.4)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_5_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.85252, 0, 0.52269, 0, 1, 0, -0.52269, 0, 0.85252, 1.0, 4.700, 26.4)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_5_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="fish_crate_6" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.995, 0, 0.099833, 0, 1, 0, -0.099833, 0, 0.995, 1.05, 4.700, 29.0)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "fish_crate"
+
+[node name="fish_crate_6_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.995, 0, 0.099833, 0, 1, 0, -0.099833, 0, 0.995, 1.05, 4.700, 29.0)
+
+[node name="Shape" type="CollisionShape3D" parent="fish_crate_6_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.150, 0)
+shape = SubResource("BoxShape3D_1")
+
+[node name="fish_crate_7" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.99875, 0, 0.049979, 0, 1, 0, -0.049979, 0, 0.99875, 1.05, 5.000, 29.0)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "fish_crate"
+
+[node name="fish_crate_7_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.99875, 0, 0.049979, 0, 1, 0, -0.049979, 0, 0.99875, 1.05, 5.000, 29.0)
+
+[node name="Shape" type="CollisionShape3D" parent="fish_crate_7_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.150, 0)
+shape = SubResource("BoxShape3D_1")
+
+[node name="fish_crate_8" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.05, 5.300, 29.0)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "fish_crate"
+
+[node name="fish_crate_8_body" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.05, 5.300, 29.0)
+
+[node name="Shape" type="CollisionShape3D" parent="fish_crate_8_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.150, 0)
+shape = SubResource("BoxShape3D_1")
+
+[node name="fish_crate_9" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.98007, 0, -0.19867, 0, 1, 0, 0.19867, 0, 0.98007, 0.9, 4.700, 29.95)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "fish_crate"
+
+[node name="fish_crate_9_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.98007, 0, -0.19867, 0, 1, 0, 0.19867, 0, 0.98007, 0.9, 4.700, 29.95)
+
+[node name="Shape" type="CollisionShape3D" parent="fish_crate_9_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.150, 0)
+shape = SubResource("BoxShape3D_1")
+
+[node name="rope_coil_10" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.69671, 0, 0.71736, 0, 1, 0, -0.71736, 0, 0.69671, -0.4, 4.700, 22.5)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "rope_coil"
+
+[node name="lobster_buoy_11" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.45, 4.770, 30.7)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_buoy"
+
+[node name="lobster_buoy_12" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -0.82534, 0.56464, 1, 0, 0, 0, 0.56464, 0.82534, -0.2, 4.770, 31.05)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_buoy"
+
+[node name="lobster_buoy_13" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -0.36236, 0.93204, 1, 0, 0, 0, 0.93204, 0.36236, -0.55, 4.770, 31.3)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_buoy"
+
+[node name="oil_drum_14" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1.0, 4.700, 35.9)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "oil_drum"
+
+[node name="oil_drum_14_body" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1.0, 4.700, 35.9)
+
+[node name="Shape" type="CollisionShape3D" parent="oil_drum_14_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.440, 0)
+shape = SubResource("BoxShape3D_2")
+
+[node name="dory_15" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.93937, 0, 0.3429, 0, 1, 0, -0.3429, 0, 0.93937, 6.2, 4.466, 11.0)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "dory"
+
+[node name="dory_15_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.93937, 0, 0.3429, 0, 1, 0, -0.3429, 0, 0.93937, 6.2, 4.466, 11.0)
+
+[node name="Shape" type="CollisionShape3D" parent="dory_15_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.310, 0)
+shape = SubResource("BoxShape3D_3")
+
+[node name="lobster_trap_16" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.95534, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.95534, 4.0, 3.303, 14.5)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_16_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.95534, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.95534, 4.0, 3.303, 14.5)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_16_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="lobster_trap_17" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.95534, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.95534, 4.0, 3.623, 14.5)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_17_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.95534, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.95534, 4.0, 3.623, 14.5)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_17_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="rope_coil_18" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.41615, 0, 0.9093, 0, 1, 0, -0.9093, 0, -0.41615, 7.8, 2.801, 14.0)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "rope_coil"
+
+[node name="lobster_trap_19" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.85252, 0, 0.52269, 0, 1, 0, -0.52269, 0, 0.85252, -13.028948246402889, 7.920, 2.3550601039717622)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_19_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.85252, 0, 0.52269, 0, 1, 0, -0.52269, 0, 0.85252, -13.028948246402889, 7.920, 2.3550601039717622)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_19_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="lobster_trap_20" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.93233, 0, 0.36162, 0, 1, 0, -0.36162, 0, 0.93233, -13.028948246402889, 8.240, 2.3550601039717622)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_20_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.93233, 0, 0.36162, 0, 1, 0, -0.36162, 0, 0.93233, -13.028948246402889, 8.240, 2.3550601039717622)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_20_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="lobster_trap_21" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.87758, 0, 0.47943, 0, 1, 0, -0.47943, 0, 0.87758, -13.028948246402889, 8.560, 2.3550601039717622)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_21_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.87758, 0, 0.47943, 0, 1, 0, -0.47943, 0, 0.87758, -13.028948246402889, 8.560, 2.3550601039717622)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_21_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="lobster_trap_22" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.37018, 0, 0.92896, 0, 1, 0, -0.92896, 0, -0.37018, -12.550486158880535, 7.970, 3.3455519165597067)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_22_body" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.37018, 0, 0.92896, 0, 1, 0, -0.92896, 0, -0.37018, -12.550486158880535, 7.970, 3.3455519165597067)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_22_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")
+
+[node name="fish_crate_23" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.79608, 0, 0.60519, 0, 1, 0, -0.60519, 0, 0.79608, -4.7730510315531465, 8.000, 3.6976922866026842)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "fish_crate"
+
+[node name="fish_crate_23_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.79608, 0, 0.60519, 0, 1, 0, -0.60519, 0, 0.79608, -4.7730510315531465, 8.000, 3.6976922866026842)
+
+[node name="Shape" type="CollisionShape3D" parent="fish_crate_23_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.150, 0)
+shape = SubResource("BoxShape3D_1")
+
+[node name="fish_crate_24" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.93937, 0, 0.3429, 0, 1, 0, -0.3429, 0, 0.93937, -4.186234613317396, 8.012, 3.3031717024895553)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "fish_crate"
+
+[node name="fish_crate_24_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.93937, 0, 0.3429, 0, 1, 0, -0.3429, 0, 0.93937, -4.186234613317396, 8.012, 3.3031717024895553)
+
+[node name="Shape" type="CollisionShape3D" parent="fish_crate_24_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.150, 0)
+shape = SubResource("BoxShape3D_1")
+
+[node name="oil_drum_25" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.90045, 0, 0.43497, 0, 1, 0, -0.43497, 0, 0.90045, -11.33105686166258, 7.660, 5.755010816206373)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "oil_drum"
+
+[node name="oil_drum_25_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.90045, 0, 0.43497, 0, 1, 0, -0.43497, 0, 0.90045, -11.33105686166258, 7.660, 5.755010816206373)
+
+[node name="Shape" type="CollisionShape3D" parent="oil_drum_25_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.440, 0)
+shape = SubResource("BoxShape3D_2")
+
+[node name="lobster_buoy_26" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -0.90045, 0.43497, 1, 0, 0, 0, 0.43497, 0.90045, -13.592877639040976, 7.684, 1.0726858839724533)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_buoy"
+
+[node name="lobster_buoy_27" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0.079121, 0.99687, 1, 0, 0, 0, 0.99687, -0.079121, -13.280772756630562, 7.903, 1.1440339209151809)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_buoy"
+
+[node name="woodpile_28" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.43497, 0, 0.90045, 0, 1, 0, -0.90045, 0, -0.43497, -4.974524085465964, 8.008, -1.2025024655012606)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "woodpile"
+
+[node name="woodpile_28_body" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.43497, 0, 0.90045, 0, 1, 0, -0.90045, 0, -0.43497, -4.974524085465964, 8.008, -1.2025024655012606)
+
+[node name="Shape" type="CollisionShape3D" parent="woodpile_28_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.475, 0)
+shape = SubResource("BoxShape3D_4")
+
+[node name="hose_coil_29" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.49757, 0, 0.86742, 0, 1, 0, -0.86742, 0, 0.49757, -3.7421142689671014, 8.058, 3.532860883197257)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "hose_coil"
+
+[node name="hose_coil_30" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.73739, 0, 0.67546, 0, 1, 0, -0.67546, 0, -0.73739, 0.6, 4.700, 24.6)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "hose_coil"
+
+[node name="net_rack_31" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.98877, 0, 0.14944, 0, 1, 0, -0.14944, 0, 0.98877, -16.2, 1.250, -48.6)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "net_rack"
+
+[node name="net_rack_31_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.98877, 0, 0.14944, 0, 1, 0, -0.14944, 0, 0.98877, -16.2, 1.250, -48.6)
+
+[node name="Shape" type="CollisionShape3D" parent="net_rack_31_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.850, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="oil_drum_32" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15.2, 1.250, -50.4)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "oil_drum"
+
+[node name="oil_drum_32_body" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15.2, 1.250, -50.4)
+
+[node name="Shape" type="CollisionShape3D" parent="oil_drum_32_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.440, 0)
+shape = SubResource("BoxShape3D_2")
+
+[node name="fish_crate_33" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.82534, 0, 0.56464, 0, 1, 0, -0.56464, 0, 0.82534, -14.4, 1.250, -50.7)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "fish_crate"
+
+[node name="fish_crate_33_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.82534, 0, 0.56464, 0, 1, 0, -0.56464, 0, 0.82534, -14.4, 1.250, -50.7)
+
+[node name="Shape" type="CollisionShape3D" parent="fish_crate_33_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.150, 0)
+shape = SubResource("BoxShape3D_1")
+
+[node name="lobster_trap_34" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.36236, 0, 0.93204, 0, 1, 0, -0.93204, 0, 0.36236, -18.6, 1.250, -51.2)
+mesh = SubResource("BoxMesh_ph")
+metadata/prop = "lobster_trap"
+
+[node name="lobster_trap_34_body" type="StaticBody3D" parent="."]
+transform = Transform3D(0.36236, 0, 0.93204, 0, 1, 0, -0.93204, 0, 0.36236, -18.6, 1.250, -51.2)
+
+[node name="Shape" type="CollisionShape3D" parent="lobster_trap_34_body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.210, 0)
+shape = SubResource("BoxShape3D_0")

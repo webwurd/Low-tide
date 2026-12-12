@@ -4,7 +4,7 @@ class_name SkyRig extends Node
 ## values come from the Atmosphere (time of day) and WeatherLook (per-day
 ## weather) resources so art can tune them without touching code.
 
-const INDOOR_AMBIENT := Color("6a5846")
+const INDOOR_AMBIENT := Color("56607c")
 
 var atmos: Atmosphere
 var env: Environment
@@ -118,12 +118,17 @@ func _apply_quality() -> void:
 	env.sdfgi_enabled = t == 2
 	env.ssil_enabled = t == 2
 	env.ssao_enabled = t >= 1
+	SsrTuning.apply(env, t, bool(Settings.v("reflections")))
 	env.volumetric_fog_enabled = t >= 1
 	cam_attr.dof_blur_far_enabled = t >= 1 and not bool(Settings.v("reduce_motion"))
 	key_light.light_angular_distance = 0.6 if t == 2 else 0.0
 	key_light.directional_shadow_max_distance = maxf(Settings.shadow_distance(), 1.0)
 	env.glow_enabled = bool(Settings.v("glow"))
 	env.adjustment_brightness = float(Settings.v("brightness"))
+
+## How much of the direct sun reaches the ground: 1 clear, 0 under solid overcast.
+func sun_visibility() -> float:
+	return clampf(1.0 - (look.cloud_cover - 0.55) * 2.6, 0.0, 1.0) if look else 1.0
 
 ## Day factor: 0 at night .. 1 in full daylight.
 func daylight(minute: float) -> float:
@@ -143,6 +148,7 @@ func apply(outdoors: bool, minute: float, dd: DayData) -> void:
 	if _indoors != 0:
 		_indoors = 0
 		env.background_mode = Environment.BG_SKY
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		env.fog_enabled = true
 		key_light.visible = true
@@ -207,7 +213,11 @@ func apply(outdoors: bool, minute: float, dd: DayData) -> void:
 	env.fog_sun_scatter = 0.35 * day * sun_vis
 	env.fog_height = TideSystem.current_height + 2.5
 	env.fog_height_density = w.height_fog
-	env.volumetric_fog_density = w.volumetric_density * fog_k
+	var shafts := AtmosphereFx.shafts_on()
+	# Light shafts: a little extra haze while the sun is up and a stronger sun scatter.
+	var shaft_k := day * sun_vis if shafts else 0.0
+	env.volumetric_fog_density = (w.volumetric_density + 0.008 * shaft_k) * fog_k
+	key_light.light_volumetric_fog_energy = 1.3 + 1.7 * shaft_k
 	env.volumetric_fog_albedo = fog_col.lightened(0.3)
 	env.volumetric_fog_emission = fog_col
 	env.volumetric_fog_emission_energy = 0.04
@@ -237,15 +247,18 @@ func _apply_indoor(minute: float) -> void:
 		_indoors = 1
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color.BLACK
+		# Indoors the outdoor sky must not show in brass or varnish: the room's ReflectionProbe supplies reflections.
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.fog_enabled = false
 		key_light.visible = false
 	env.ambient_light_color = INDOOR_AMBIENT
-	env.ambient_light_energy = 0.35
+	env.ambient_light_energy = 0.4
 	env.tonemap_exposure = float(Settings.v("exposure"))
 	env.adjustment_brightness = float(Settings.v("brightness"))
 	env.glow_enabled = bool(Settings.v("glow"))
-	env.volumetric_fog_density = 0.006
+	# Indoors the haze is what makes the window shafts visible (and the dust).
+	env.volumetric_fog_density = 0.018 if AtmosphereFx.shafts_on() else 0.006
 	env.volumetric_fog_albedo = Color("d8c8b0")
 	env.volumetric_fog_emission_energy = 0.0
 	env.adjustment_saturation = 1.08

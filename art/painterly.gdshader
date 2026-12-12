@@ -7,6 +7,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back;
 
 #include "res://art/painterly_light.gdshaderinc"
 #include "res://art/triplanar.gdshaderinc"
+#include "res://art/painterly_surface.gdshaderinc"
 
 global uniform float wetness;
 global uniform float tide_height;
@@ -16,6 +17,7 @@ uniform sampler2D detail_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D macro_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform float detail_strength : hint_range(0.0, 1.5) = 1.0;
+uniform float detail_gain : hint_range(1.0, 8.0) = 3.5;   // the tileable maps are nearly flat (luminance std ~0.03): stretch their deviation from mid-grey
 uniform float normal_strength : hint_range(0.0, 2.0) = 0.6;
 uniform float tex_scale = 0.5;               // tiles per metre
 uniform bool object_space = true;            // texture sticks to the object
@@ -50,7 +52,7 @@ void vertex() {
 void fragment() {
 	vec3 b = tri_weights(normalize(v_tn), 4.0);
 	vec3 p = v_tp * tex_scale;
-	vec3 detail = tri_sample(detail_tex, p, b).rgb;
+	vec3 detail = clamp(vec3(0.5) + (tri_sample(detail_tex, p, b).rgb - 0.5) * detail_gain, 0.0, 1.0);
 	vec3 col = albedo.rgb * mix(vec3(1.0), detail * 2.0, detail_strength);
 
 	// Painterly breakup: big soft patches of value + hue drift (world space,
@@ -61,6 +63,15 @@ void fragment() {
 	col = mix(col, col * macro_tint.rgb * 1.08, (m.g - 0.35) * macro_strength * 1.5);
 
 	col *= mix(vec3(1.0), COLOR.rgb, vertex_ao);
+
+	// Surface response: roughness variation, edge wear, cavity dirt, damp patches.
+	// A second, finer sample of the macro map gives glossy/dull patches that do not line up
+	// with the colour breakup above.
+	float patch = tri_sample(macro_tex, v_wpos * macro_scale * 2.3 + vec3(7.3, 1.9, 4.1), wb).g;
+	float ao_lum = dot(mix(vec3(1.0), COLOR.rgb, vertex_ao), vec3(0.3333));
+	float damp;
+	float rough = surf_response(col, roughness, dot(detail, vec3(0.3333)), patch,
+			surf_curvature(v_wnrm, v_wpos), ao_lum, metallic, damp);
 
 	// Wetness: rain on up-facing surfaces, and everything below the tide line.
 	float wet = wetness * wet_response * smoothstep(-0.2, 0.6, v_wnrm.y);
@@ -76,10 +87,10 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
 
 	ALBEDO = col;
-	ROUGHNESS = mix(roughness * (0.9 + detail.r * 0.2), 0.15, wet);
+	ROUGHNESS = mix(rough, 0.15, wet);
 	METALLIC = metallic;
-	SPECULAR = mix(specular, 0.6, wet);
+	SPECULAR = mix(specular, 0.6, max(wet, damp * 0.6));
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	EMISSION = emission_color.rgb * emission_energy
-		+ highlight * (vec3(1.0, 0.72, 0.38) * (pow(1.0 - ndv, 1.6) * 1.1 + 0.16) + col * 0.28);   // warm rim plus a lift, so flat faces read too
+		+ highlight * (vec3(1.0, 0.62, 0.28) * (pow(1.0 - ndv, 2.0) * 0.9 + 0.035) + col * vec3(1.0, 0.7, 0.4) * 0.07);   // warm amber rim, a faint tinted lift: reads without bleaching the colour
 }

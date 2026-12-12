@@ -38,11 +38,42 @@ static func _light(root: Node, name: String, pos: Vector3, color: Color, energy:
 
 ## Cool daylight through a window: a soft spot aimed into the room. Interiors
 ## scales its energy with the time of day (group "window_light").
+## One box-projected reflection probe per interior, rendered once when the room loads. `interior`
+## keeps the outdoor sky out of the capture, so brass, varnish and glass reflect the room.
+static func _probe(root: Node, size: Vector3, centre: Vector3) -> void:
+	var p := ReflectionProbe.new()
+	p.name = "ReflectionProbe"
+	p.position = centre
+	p.size = size
+	p.box_projection = true
+	p.interior = true
+	p.update_mode = ReflectionProbe.UPDATE_ONCE
+	p.max_distance = maxf(size.x, maxf(size.y, size.z)) * 1.5
+	p.intensity = 1.0
+	p.enable_shadows = false
+	root.add_child(p)
+
+## Bounce light for the room: a VoxelGI whose geometry voxels are baked once by tools/bake_interior_gi.gd
+## (tools/bake_interior_gi.sh) into <room>_gi.res. Lights stay dynamic, so the window light still follows the
+## clock and the stove still flickers; the bounce and colour bleed follow them. The data is kept across
+## scene regeneration when the file exists.
+static func _voxel_gi(root: Node, room: String, size: Vector3, centre: Vector3, subdiv: int) -> void:
+	var g := VoxelGI.new()
+	g.name = "VoxelGI"
+	g.position = centre
+	g.size = size
+	g.subdiv = subdiv
+	g.camera_attributes = null
+	var path := OUT + room.to_snake_case() + "_gi.res"
+	if ResourceLoader.exists(path):
+		g.data = load(path)
+	root.add_child(g)
+
 static func _window_light(root: Node, name: String, pos: Vector3, aim: Vector3) -> void:
 	var s := SpotLight3D.new()
 	s.name = name
 	s.light_color = Color("b9cde0")
-	s.light_energy = 2.0
+	s.light_energy = 2.8
 	s.spot_range = 8.0
 	s.spot_angle = 38.0
 	s.spot_angle_attenuation = 1.3
@@ -140,6 +171,7 @@ static func _cottage() -> void:
 	_place(root, "chair", Vector3(0.4, 0.0, 1.2), PI + 0.15, "ChairA")
 	_place(root, "chair", Vector3(-0.45, 0.0, 0.35), PI / 2.0 + 0.3, "ChairB")
 	_place(root, "mug", Vector3(0.55, 0.765, 0.4), 0.7, "Mug")
+	_place(root, "bottle", Vector3(0.7, 0.765, 0.72), 0.0, "Bottle")
 	_place(root, "hand_lantern", Vector3(0.15, 0.765, 0.65), 0.0, "HandLantern")
 	_place(root, "shelf_books", Vector3(-0.2, 1.75, -2.98), 0.0, "Shelf")
 	_place(root, "shelf_books", Vector3(-3.97, 1.95, 1.3), PI / 2.0, "ShelfSide")
@@ -180,6 +212,8 @@ static func _cottage() -> void:
 	_light(root, "RadioDial", Vector3(2.45, 1.05, -2.3), Color("ffb84d"), 0.25, 1.6, false)
 	_window_light(root, "WindowFront", Vector3(-1.6, 2.4, 3.5), Vector3(-0.6, 0.0, 0.2))
 	_window_light(root, "WindowWest", Vector3(-4.5, 2.4, -1.2), Vector3(-2.0, 0.0, -0.8))
+	_probe(root, size + Vector3(0.1, 0.1, 0.1), Vector3(0, size.y * 0.5, 0))
+	_voxel_gi(root, "Cottage", size + Vector3(0.2, 0.2, 0.2), Vector3(0, size.y * 0.5, 0), VoxelGI.SUBDIV_128)
 	SceneUtil.save_scene(root, OUT + "Cottage.tscn")
 
 # --- lighthouse watch room (round, r 2.55; door on +Z) ------------------------------------
@@ -225,10 +259,21 @@ static func _watch_room() -> void:
 	_place(root, "oil_can", Vector3(-1.9, 0.0, 0.6), 0.4, "OilCanA")
 	_place(root, "oil_can", Vector3(-1.75, 0.0, 0.95), 1.4, "OilCanB")
 	_place(root, "crate", Vector3(-1.6, 0.0, 1.45), 0.9, "Crate")
+	_place(root, "barrel", Vector3(1.75, 0.0, 0.8), 0.5, "Barrel")
 	_place(root, "oilskin", Vector3(1.55, 1.75, 1.95), PI + 0.65, "Oilskin")
 	_place(root, "hand_lantern", Vector3(-1.6, 0.41, 1.45), 0.3, "HandLantern")
+	# Set dressing (Blender props).
+	_place(root, "wall_lamp", Vector3(0.0, 2.3, -2.48), 0.0, "WallLampFixture")
+	_place(root, "stool", Vector3(1.85, 0.0, 0.55), 0.4, "Stool")
+	_place(root, "kettle", Vector3(1.85, 0.452, 0.55), 0.9, "Kettle")
+	_place(root, "bucket", Vector3(0.95, 0.0, 2.0), 0.0, "Bucket")
+	_place(root, "rope_coil", Vector3(0.1, 0.0, -2.0), 0.6, "RopeCoil")
+	_place(root, "tool_board", Vector3(2.43, 1.45, 0.3), -PI / 2.0, "ToolBoard")
+	_place(root, "wall_clock", Vector3(1.044, 1.95, -2.239), -0.4363, "StationClock")
+	_place(root, "log_shelf", Vector3(-0.6367, 1.45, -2.376), 0.2618, "LogShelf")
+	_place(root, "signal_flags", Vector3(-2.087, 2.4, 1.205), 2.094, "SignalFlags")
 	SceneUtil.body(root, "Furniture", [
-		[SceneUtil.box_shape(Vector3(0.95, 2.2, 0.95)), Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(-1.3, 1.1, -1.3))],
+		[SceneUtil.box_shape(Vector3(0.65, 2.2, 0.65)), Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(-1.3, 1.1, -1.3))],
 		[CylinderShape3D.new(), Transform3D(Basis(), Vector3(1.2, 1.0, -1.0))]])
 	_it(root, "weights", "Wind the clockwork weights", Vector3(-1.6, 1.2, -0.9), 2.4, 3.0, [weights])
 	_it(root, "stairs_up", "Climb to the lantern room", Vector3(1.4, 1.0, -0.6), 2.2, 0.0, [stair])
@@ -236,6 +281,8 @@ static func _watch_room() -> void:
 	_light(root, "WallLamp", Vector3(0.0, 2.3, -2.2), Color("ffb066"), 1.2, 7.5)
 	_light(root, "Fill", Vector3(0.0, 1.6, 0.8), Color("e0c09a"), 0.25, 5.0, false)
 	_window_light(root, "Window", Vector3(-2.4, 2.6, -2.4), Vector3(-0.2, 0.0, 0.2))
+	_probe(root, Vector3(r * 2.0 + 0.2, h + 0.1, r * 2.0 + 0.2), Vector3(0, h * 0.5, 0))
+	_voxel_gi(root, "WatchRoom", Vector3(r * 2.0 + 0.3, h + 0.2, r * 2.0 + 0.3), Vector3(0, h * 0.5, 0), VoxelGI.SUBDIV_128)
 	SceneUtil.save_scene(root, OUT + "WatchRoom.tscn")
 
 # --- lantern room (glazed, r 2.3) --------------------------------------------------------
@@ -275,10 +322,15 @@ static func _lantern_room() -> void:
 	_place(root, "oil_can", Vector3(0.9, 0.0, -1.5), 2.0, "OilCan")
 	var locker := _place(root, "locker", Vector3(-1.35, 0.0, -1.55), atan2(1.35, 1.55), "Locker")
 	_place(root, "hand_lantern", Vector3(-1.5, 0.49, 0.75), 0.2, "HandLantern")
+	_place(root, "stool", Vector3(0.95, 0.0, -0.4), 1.1, "Stool")
+	_place(root, "bucket", Vector3(1.7, 0.0, -0.9), 0.5, "Bucket")
+	_place(root, "spyglass", Vector3(-0.2, 0.0, -1.3), PI + 0.4, "Spyglass")
+	_place(root, "wall_lamp", Vector3(-2.24, 1.5, 0), PI / 2.0, "WallLampW")
+	_place(root, "wall_lamp", Vector3(2.24, 1.5, 0), -PI / 2.0, "WallLampE")
 	SceneUtil.body(root, "Furniture", [
-		[SceneUtil.box_shape(Vector3(0.9, 1.7, 0.9)), Transform3D(Basis(), Vector3(0, 0.85, 0))],
+		[SceneUtil.box_shape(Vector3(1.3, 1.7, 1.3)), Transform3D(Basis(), Vector3(0, 0.85, 0))],
 		[SceneUtil.box_shape(Vector3(0.42, 0.5, 1.3)), Transform3D(Basis(Vector3.UP, -0.6), Vector3(-1.45, 0.25, 1.0))],
-		[SceneUtil.box_shape(Vector3(0.88, 1.4, 0.36)), Transform3D(Basis(Vector3.UP, atan2(1.35, 1.55)), Vector3(-1.35, 0.7, -1.55))]])
+		[SceneUtil.box_shape(Vector3(0.94, 0.56, 0.52)), Transform3D(Basis(Vector3.UP, atan2(1.35, 1.55)), Vector3(-1.35, 0.28, -1.55))]])
 	_it(root, "locker", "Open the keeper's locker", Vector3(-1.5, 1.1, -1.4), 1.8, 0.0, [locker], "tape_4")
 	_it(root, "lamp", "Light the lamp", Vector3(0.0, 1.2, 0.9), 2.2, 2.0, [lens, burner])
 	_it(root, "bench", "Sit and wait", Vector3(-1.0, 0.9, 1.2), 2.2, 0.0, [bench])
@@ -293,4 +345,6 @@ static func _lantern_room() -> void:
 	day.position = Vector3(0, 2.2, 0)
 	day.add_to_group("window_light", true)
 	root.add_child(day)
+	_probe(root, Vector3(r * 2.0 + 0.2, 3.3, r * 2.0 + 0.2), Vector3(0, 1.6, 0))
+	_voxel_gi(root, "LanternRoom", Vector3(r * 2.0 + 0.3, 3.4, r * 2.0 + 0.3), Vector3(0, 1.6, 0), VoxelGI.SUBDIV_128)
 	SceneUtil.save_scene(root, OUT + "LanternRoom.tscn")

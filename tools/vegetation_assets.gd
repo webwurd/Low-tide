@@ -43,7 +43,40 @@ static func _tier(k: MeshKit, rng: RandomNumberGenerator, y: float, r: float, h:
 		idx.append_array([u, a1, a0])
 	k.emit("spruce", verts, norms, idx)
 
+## A hand-modelled library spruce (assets/models/spruce_<seed>.glb, built by tools/blender/props/spruce_1.py):
+## painterly bark on the trunk and alpha-scissored leaf cards under the foliage shader, so it is shaded like
+## the grass and the rest of the island. Returns null when no GLB exists, and the generated spruce is used.
+static func _library_spruce(seed: int) -> Mesh:
+	var path := "res://assets/models/spruce_%d.glb" % seed
+	if not ResourceLoader.exists(path):
+		return null
+	var inst := (load(path) as PackedScene).instantiate()
+	var src: MeshInstance3D = null
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		src = n; break
+	if src == null:
+		inst.free(); return null
+	var mesh := (src.mesh as ArrayMesh).duplicate() as ArrayMesh
+	inst.free()
+	var needles := ShaderMaterial.new()
+	needles.shader = load("res://art/foliage.gdshader")
+	needles.set_shader_parameter("card_tex", load("res://assets/models/spruce_1_Pine_Leaves.png"))
+	needles.set_shader_parameter("tint_a", Color(0.30, 0.44, 0.41))
+	needles.set_shader_parameter("tint_b", Color(0.24, 0.37, 0.34))
+	needles.set_shader_parameter("sway", 0.0)
+	ResourceSaver.save(needles, "res://assets/materials/spruce_needles.tres")
+	needles.take_over_path("res://assets/materials/spruce_needles.tres")
+	for i in mesh.get_surface_count():
+		var nm := mesh.surface_get_material(i).resource_name if mesh.surface_get_material(i) != null else ""
+		mesh.surface_set_material(i, needles if "eaves" in nm else load("res://assets/materials/bark.tres"))
+	ResourceSaver.save(mesh, SceneUtil.MODELS + "spruce_%d.res" % seed, ResourceSaver.FLAG_COMPRESS)
+	mesh.take_over_path(SceneUtil.MODELS + "spruce_%d.res" % seed)
+	return mesh
+
 static func _spruce(seed: int, height: float) -> Mesh:
+	var lib := _library_spruce(seed)
+	if lib != null:
+		return lib
 	var k := MeshKit.new()
 	var rng := RandomNumberGenerator.new(); rng.seed = seed
 	k.ao_ground_y = 0.0; k.ao_range = height * 0.8; k.ao_min = 0.55
@@ -59,7 +92,7 @@ static func _spruce(seed: int, height: float) -> Mesh:
 	_tier(k, rng, height * 0.95, height * 0.06, height * 0.12, lean)
 	return SceneUtil.kit_mesh(k, "spruce_%d" % seed, true)
 
-static func _shrub(seed: int, mat: String) -> Mesh:
+static func _shrub(seed: int, mat: String, label := "") -> Mesh:
 	var k := MeshKit.new()
 	k.ao_ground_y = 0.0; k.ao_range = 0.8; k.ao_min = 0.5
 	var rng := RandomNumberGenerator.new(); rng.seed = seed
@@ -67,7 +100,7 @@ static func _shrub(seed: int, mat: String) -> Mesh:
 		k.push(Transform3D(Basis(), Vector3(rng.randf_range(-0.4, 0.4), 0.15, rng.randf_range(-0.4, 0.4))))
 		k.rock(mat, seed * 10 + i, rng.randf_range(0.5, 0.8), Vector3(1.2, 0.75, 1.1), 2, 4)
 		k.pop()
-	return SceneUtil.kit_mesh(k, "%s_%d" % [mat, seed], true)
+	return SceneUtil.kit_mesh(k, "%s_%d" % [label if label != "" else mat, seed], true)
 
 static func _tuft(name: String, w: float, h: float) -> Mesh:
 	var k := MeshKit.new()
@@ -97,7 +130,7 @@ static func _meshes() -> Dictionary:
 	ResourceSaver.save(beach, SceneUtil.MODELS + "beach_grass_tuft.res", ResourceSaver.FLAG_COMPRESS)
 	return {
 		"spruce": [_spruce(1, 7.5), _spruce(2, 9.0), _spruce(3, 6.0)],
-		"shrub": [_shrub(1, "shrub"), _shrub(2, "shrub"), _shrub(3, "spruce")],
+		"shrub": [_shrub(1, "shrub"), _shrub(2, "shrub"), _shrub(3, "spruce", "shrub")],
 		"seaweed": [_shrub(4, "seaweed"), _shrub(5, "seaweed")],
 		"grass": [grass], "beach": [beach],
 	}

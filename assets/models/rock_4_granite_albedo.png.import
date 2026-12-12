@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cgdp82bg14wnh"
+path="res://.godot/imported/rock_4_granite_albedo.png-0621eb73f46115865c267b3f4ffec6f4.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "e2ad589a1726a6901f9c9578ac671ffa"
+}
+
+[deps]
+
+source_file="res://assets/models/rock_4_granite_albedo.png"
+dest_files=["res://.godot/imported/rock_4_granite_albedo.png-0621eb73f46115865c267b3f4ffec6f4.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

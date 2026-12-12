@@ -21,6 +21,7 @@ static func build_all() -> void:
 	_spiral_stair()
 	_lantern_lens()
 	_bench()
+	_decor()
 	_floor_hatch()
 	_table_chairs()
 	_shelf_books()
@@ -397,6 +398,14 @@ static func _lantern_lens() -> void:
 	b.lathe("lamp_off", _prof([[0.0, 0.85], [0.13, 0.9], [0.16, 1.15], [0.12, 1.36], [0.0, 1.4]]), 16, true)
 	_save(b, "lantern_burner")
 
+## Placeholders for the Blender-built set dressing (wall lamp, stool, pail, rope, kettle, tool board, spyglass, clock, log shelf, flags). The authored
+## .glb replaces each at load time; these only keep the scene builder and PropLoader's name lookup working.
+static func _decor() -> void:
+	for n in ["wall_lamp", "stool", "bucket", "rope_coil", "kettle", "tool_board", "spyglass", "wall_clock", "log_shelf", "signal_flags"]:
+		var k := MeshKit.new()
+		k.box("iron", Vector3(0.2, 0.2, 0.2), Vector3(0, 0.1, 0), 0.01)
+		_save(k, n)
+
 static func _bench() -> void:
 	var k := MeshKit.new()
 	k.box("wood_warm", Vector3(0.42, 0.06, 1.3), Vector3(0, 0.46, 0), 0.015)
@@ -503,6 +512,13 @@ static func _small_props() -> void:
 	oc.lathe("keeper_red", _prof([[0.0, 0.0], [0.1, 0.0], [0.1, 0.24], [0.07, 0.28], [0.0, 0.28]]), 16, true)
 	oc.tube("iron", PackedVector3Array([Vector3(0.05, 0.27, 0), Vector3(0.1, 0.36, 0), Vector3(0.14, 0.42, 0)]), 0.008, 5)
 	_save(oc, "oil_can")
+	# Barrel and bottle: plain stand-ins; library models (assets/library/manifest.json) replace them.
+	var ba := MeshKit.new()
+	ba.lathe("wood_weathered", _prof([[0.0, 0.0], [0.24, 0.0], [0.3, 0.3], [0.24, 0.7], [0.0, 0.7]]), 14, true)
+	_save(ba, "barrel")
+	var bo := MeshKit.new()
+	bo.lathe("glass", _prof([[0.0, 0.0], [0.05, 0.0], [0.055, 0.17], [0.025, 0.22], [0.02, 0.3], [0.0, 0.3]]), 12, true)
+	_save(bo, "bottle")
 	# Curtain panel (hangs from origin, 1.2 tall, faces +Z) with soft folds.
 	var cu := MeshKit.new()
 	var folds := PackedVector2Array()
