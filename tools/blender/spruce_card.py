@@ -43,13 +43,11 @@ for i in range(1, 36):
         ctrl = (base[0] + math.cos(ang) * length * 0.55, base[1] + math.sin(ang) * length * 0.55 - length * 0.05)
         side_twigs.append((base, ctrl, tip, t, sgn))
 # twigs first (dark), then needles over them
-for base, ctrl, tip, t, sgn in side_twigs:
-    pts = [bez(base, ctrl, tip, u / 14) for u in range(15)]
-    d.line(pts, fill=BARK + (255,), width=int(W * 0.004))
-d.line(stem, fill=BARK + (255,), width=int(W * 0.011))
+# no bark on the side twigs: they showed as rail-track stripes; the needles cover them. Only a thin stem stays.
+d.line(stem, fill=BARK + (255,), width=int(W * 0.007))
 for layer in range(3):                           # dark underside, then body, then lit top
     for base, ctrl, tip, t, sgn in side_twigs:
-        for u in range(1, 15):
+        for u in range(0, 15):
             p = bez(base, ctrl, tip, u / 14); pp = bez(base, ctrl, tip, (u - 1) / 14)
             ang = math.atan2(p[1] - pp[1], p[0] - pp[0])
             tipness = u / 14
