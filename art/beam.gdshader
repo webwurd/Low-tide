@@ -18,7 +18,7 @@ void vertex() {
 void fragment() {
 	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float edge = pow(facing, 2.2);
-	float fade = (1.0 - along) * (1.0 - along * 0.35);
+	float fade = pow(1.0 - along, 0.75) * (1.0 - along * 0.25);   // carries further out over the sea
 	float near = smoothstep(0.0, 0.04, along);
 	// Soften where the beam meets geometry.
 	float depth = texture(depth_tex, SCREEN_UV).r;

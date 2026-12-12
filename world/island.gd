@@ -99,7 +99,7 @@ func set_lamp(lit: bool, wound: bool, daylight: float) -> void:
 	for a in beam_arms:
 		a.visible = lit
 	var k := float(Settings.v("beam_scale"))
-	beam_mat.set_shader_parameter("intensity", lerpf(0.32, 0.05, daylight) * k)
+	beam_mat.set_shader_parameter("intensity", lerpf(0.5, 0.05, daylight) * k)
 	for sp in beam_spots:
 		sp.light_energy = lerpf(14.0, 3.0, daylight) * k if lit else 0.0
 	lens.material_override = _lamp_lit_mat if lit else _lamp_off_mat

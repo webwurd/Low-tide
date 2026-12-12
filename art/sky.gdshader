@@ -65,13 +65,37 @@ void sky() {
 		col = mix(horizon_color, ground_color, smoothstep(0.0, -0.25, y));
 	}
 
-	// Stars (hidden by cloud and haze below).
+	// Night: a cool glow hugging the horizon and a deeper zenith, so the sky is a
+	// gradient and not one flat navy.
 	if (stars > 0.001 && y > 0.0) {
-		vec3 g = floor(d * 260.0);
-		float h = hash13(g);
-		float tw = 0.6 + 0.4 * sin(TIME * (1.0 + h * 3.0) + h * 40.0);
-		float s = step(0.9965, h) * tw * smoothstep(0.03, 0.3, y);
-		col += vec3(0.85, 0.9, 1.0) * s * stars * 1.6;
+		float up_n = clamp(y, 0.0, 1.0);
+		col += vec3(0.035, 0.07, 0.11) * pow(1.0 - up_n, 3.5) * stars * 0.9;
+		col *= mix(1.0, 0.62, smoothstep(0.25, 1.0, up_n) * stars);
+	}
+
+	// Stars (hidden by cloud and haze below): a dense faint layer of pin-pricks plus
+	// a sparse layer of brighter ones with their own size, brightness and colour.
+	if (stars > 0.001 && y > 0.0) {
+		float fade_h = smoothstep(0.04, 0.35, y);
+		float tw_t = TIME;
+		// Faint field: ~1 px, many.
+		vec3 g1 = d * 380.0;
+		vec3 c1 = floor(g1);
+		float h1 = hash13(c1);
+		vec3 sp1 = c1 + 0.2 + 0.6 * vec3(hash13(c1 + 3.1), hash13(c1 + 7.7), hash13(c1 + 11.3));
+		float r1 = length(g1 - sp1);
+		float s1 = step(0.972, h1) * smoothstep(0.34, 0.0, r1) * (0.25 + 0.75 * h1 * h1);
+		// Bright field: fewer, bigger, warmer or cooler.
+		vec3 g2 = d * 120.0;
+		vec3 c2 = floor(g2);
+		float h2 = hash13(c2 + 19.0);
+		vec3 sp2 = c2 + 0.25 + 0.5 * vec3(hash13(c2 + 2.3), hash13(c2 + 5.9), hash13(c2 + 13.1));
+		float r2 = length(g2 - sp2);
+		float mag = pow(hash13(c2 + 29.0), 3.0);
+		float s2 = step(0.965, h2) * smoothstep(0.1 + 0.2 * mag, 0.0, r2) * (0.35 + 1.1 * mag);
+		float tw = 0.85 + 0.15 * sin(tw_t * (1.0 + h2 * 3.0) + h2 * 40.0);
+		vec3 tint2 = mix(vec3(1.0, 0.86, 0.72), vec3(0.72, 0.84, 1.0), hash13(c2 + 41.0));
+		col += (vec3(0.82, 0.9, 1.0) * s1 * 0.9 + tint2 * s2 * tw * 1.5) * stars * fade_h;
 	}
 
 	// Sun disc and moon disc.

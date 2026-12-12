@@ -10,6 +10,7 @@ var atmos: Atmosphere
 var env: Environment
 var world_env: WorldEnvironment
 var key_light: DirectionalLight3D
+var rim_light: DirectionalLight3D
 var sky_mat: ShaderMaterial
 var cam_attr: CameraAttributesPractical
 var look: WeatherLook
@@ -100,6 +101,8 @@ func _ready() -> void:
 	key_light.light_angular_distance = 0.6
 	key_light.light_volumetric_fog_energy = 1.3
 	add_child(key_light)
+	rim_light = TerrainWaterFx.make_rim_light()
+	add_child(rim_light)
 	Settings.changed.connect(func(_k): _apply_quality())
 	_apply_quality()
 
@@ -184,6 +187,8 @@ func apply(outdoors: bool, minute: float, dd: DayData) -> void:
 	var dir: Vector3 = kl["dir"]
 	var sun_vis := clampf(1.0 - (cover - 0.55) * 2.6, 0.0, 1.0)
 	var key_e: float = s.sun_energy * dd.light_scale * (w.sun_scale if is_sun else lerpf(1.0, 0.45, cover)) * fade
+	if not is_sun:
+		key_e *= TerrainWaterFx.moon_gain(day, cover)     # a cool moon key that actually models the island
 	var key_c: Color = s.sun_color
 	key_light.basis = Basis.looking_at(-dir, Vector3.UP if absf(dir.y) < 0.99 else Vector3.FORWARD)
 	key_light.light_color = key_c
@@ -200,7 +205,7 @@ func apply(outdoors: bool, minute: float, dd: DayData) -> void:
 	# Ambient: mostly sky, tinted so shadows stay slate-violet.
 	env.ambient_light_sky_contribution = 0.7
 	env.ambient_light_color = s.ambient_color
-	env.ambient_light_energy = s.ambient_energy * w.ambient_scale * lerpf(0.75, 1.0, dd.light_scale) \
+	env.ambient_light_energy = s.ambient_energy * w.ambient_scale * lerpf(0.75, 1.0, dd.light_scale) * TerrainWaterFx.night_ambient_gain(day) \
 		+ float(Settings.v("night_assist")) * (1.0 - day) * 0.45
 	env.tonemap_exposure = s.exposure * float(Settings.v("exposure"))
 	env.adjustment_brightness = float(Settings.v("brightness"))
@@ -223,6 +228,9 @@ func apply(outdoors: bool, minute: float, dd: DayData) -> void:
 	env.volumetric_fog_emission_energy = 0.04
 	env.adjustment_saturation = w.saturation
 
+	key_light.shadow_blur = 1.5 if is_sun else 2.6      # the moon's shadows are softer
+	TerrainWaterFx.update_rim(rim_light, get_viewport().get_camera_3d(), TerrainWaterFx.rim_energy(day, cover, tier()))
+	TerrainWaterFx.apply(_look_key, day, cover, key_c, key_e, is_sun)
 	RenderingServer.global_shader_parameter_set("sun_dir", dir)
 	RenderingServer.global_shader_parameter_set("sun_color", key_c * clampf(key_e / 2.0, 0.0, 1.5))
 	RenderingServer.global_shader_parameter_set("daylight", day)
@@ -252,6 +260,7 @@ func _apply_indoor(minute: float) -> void:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.fog_enabled = false
 		key_light.visible = false
+		rim_light.visible = false
 	env.ambient_light_color = INDOOR_AMBIENT
 	env.ambient_light_energy = 0.35
 	env.tonemap_exposure = float(Settings.v("exposure"))
@@ -262,6 +271,7 @@ func _apply_indoor(minute: float) -> void:
 	env.volumetric_fog_albedo = Color("d8c8b0")
 	env.volumetric_fog_emission_energy = 0.0
 	env.adjustment_saturation = 1.08
+	RenderingServer.global_shader_parameter_set("moon_rim_strength", 0.0)
 	RenderingServer.global_shader_parameter_set("daylight", atmos.day_factor(minute))
 	RenderingServer.global_shader_parameter_set("wetness", 0.0)
 	RenderingServer.global_shader_parameter_set("shadow_tint", Color("3a2c2a"))
