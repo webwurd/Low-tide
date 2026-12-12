@@ -35,6 +35,25 @@ def build(name, fbx, size=2.0, spin=0.0):
     cx = (min(p.x for p in pts) + max(p.x for p in pts)) / 2; cy = (min(p.y for p in pts) + max(p.y for p in pts)) / 2
     low = min(p.z for p in pts); top = max(p.z for p in pts)
     ob.location += Vector((-cx, -cy, BASE_Y - low)); bpy.context.view_layer.update()
+    # Chiselled, not faceted: bevel every edge so it catches the light and wear reads (the material-depth shader works from
+    # normals), chip the surface a little, then smooth-shade with hard edges only where faces really turn.
+    mod = ob.modifiers.new("bevel", "BEVEL"); mod.width = 0.07; mod.segments = 3; mod.limit_method = "ANGLE"; mod.angle_limit = math.radians(20)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.modifier_apply(modifier="bevel")
+    import numpy as np
+    co = np.array([v.co[:] for v in ob.data.vertices])
+    co += 0.010 * np.stack([K.noise3(co, 1.6, 11), K.noise3(co, 1.6, 12), K.noise3(co, 1.6, 13)], 1)
+    for v, c in zip(ob.data.vertices, co): v.co = c.tolist()
+    # keep the foot flat after the chipping
+    zlow = min((ob.matrix_world @ v.co).z for v in ob.data.vertices)
+    for v in ob.data.vertices:
+        w = ob.matrix_world @ v.co
+        if w.z < BASE_Y + 0.02: v.co.z += (BASE_Y - w.z) / max(ob.scale.z, 1e-6)
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    for e in bm.edges:
+        if len(e.link_faces) == 2: e.smooth = e.calc_face_angle(0.0) < math.radians(38)
+    for f in bm.faces: f.smooth = True
+    bm.to_mesh(ob.data); bm.free()
     # One material (vertex colour does the work); remember which polygons were lichen.
     mats = [m.name for m in ob.data.materials]
     lichen_faces = {p.index for p in ob.data.polygons if "Green" in mats[p.material_index]}
@@ -73,6 +92,5 @@ def build(name, fbx, size=2.0, spin=0.0):
                 c = Vector((0.62, 0.82, 0.42))
             lay.data[li].color = (min(c.x, 1.0) * ao, min(c.y, 1.0) * ao, min(c.z, 1.0) * ao, 1.0)
     me.color_attributes.active_color = lay
-    for p in me.polygons: p.use_smooth = False
     bpy.ops.object.select_all(action="SELECT")
     K.export_glb(name)
