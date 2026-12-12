@@ -65,3 +65,14 @@ void surf_moss(inout vec3 col, inout float r, vec3 wnrm, float patch, float meta
 	r = mix(r, 0.96, m);
 	r = max(r, rough_floor * (1.0 - clamp(metal * 2.0, 0.0, 1.0)));
 }
+
+// Cool moonlit rim on edge-facing and up-facing surfaces at clear night. Both globals are set from SkyRig
+// (art/terrain_water_fx.gd): strength is 0 by day and indoors, so this costs nothing in the lamp-lit rooms.
+global uniform vec4 moon_rim_color;
+global uniform float moon_rim_strength;
+
+vec3 surf_moon_rim(float ndv, vec3 wnrm, vec3 col) {
+	float rim = pow(1.0 - clamp(ndv, 0.0, 1.0), 3.0);
+	float top = smoothstep(-0.1, 0.8, wnrm.y);
+	return moon_rim_color.rgb * moon_rim_strength * rim * (0.3 + 0.7 * top) * mix(vec3(1.0), col * 2.0, 0.4) * 0.7;
+}

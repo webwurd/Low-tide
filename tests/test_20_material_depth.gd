@@ -68,3 +68,8 @@ func run() -> void:
 			fills += 1
 	ok(fills >= 2, "the cottage has cool window fill lights on the daylight scale")
 	cot.free()
+
+	print("== material depth: moon rim hook")
+	var gl = ProjectSettings.get_setting("shader_globals/moon_rim_strength", null)
+	ok(gl != null, "moon_rim_strength is a declared shader global")
+	ok(ProjectSettings.get_setting("shader_globals/moon_rim_color", null) != null, "moon_rim_color is a declared shader global")

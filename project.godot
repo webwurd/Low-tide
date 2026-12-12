@@ -53,6 +53,14 @@ daylight={
 "type": "float",
 "value": 1.0
 }
+moon_rim_color={
+"type": "color",
+"value": Color(0.56, 0.7, 1, 1)
+}
+moon_rim_strength={
+"type": "float",
+"value": 0.0
+}
 wetness={
 "type": "float",
 "value": 0.0

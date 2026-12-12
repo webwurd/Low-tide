@@ -56,6 +56,6 @@ void fragment() {
 	if (use_emission_tex) {
 		glow *= texture(emission_tex, UV).rgb;
 	}
-	EMISSION = glow
+	EMISSION = glow + surf_moon_rim(ndv, wnrm, col)
 		+ highlight * (vec3(1.0, 0.62, 0.28) * (pow(1.0 - ndv, 2.0) * 0.9 + 0.035) + col * vec3(1.0, 0.7, 0.4) * 0.07);   // same as painterly.gdshader
 }
