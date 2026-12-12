@@ -15,7 +15,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform bool use_vertex_color = false;
 uniform sampler2D macro_tex : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;   // PropLoader sets macro_breakup.png
 uniform float macro_scale = 0.18;
-uniform float grain_strength : hint_range(0.0, 2.0) = 0.5;   // painted breakup of flat authored albedo (plaster, boards): value + hue drift, two scales
+uniform float grain_strength : hint_range(0.0, 2.0) = 0.3;   // painted breakup of flat authored albedo (plaster, boards): value + hue drift, two scales
 uniform float vertex_ao : hint_range(0.0, 1.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 0.8;
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;
@@ -46,6 +46,7 @@ void fragment() {
 	float lum = dot(texture(albedo_tex, UV).rgb, vec3(0.3333));
 	float damp;
 	float rough = surf_response(col, roughness, mix(0.5, lum, 0.6), clamp(patch + grain * 0.6, 0.0, 1.0), surf_curvature(wnrm, wpos), ao_lum, metallic, damp);
+	surf_moss(col, rough, wnrm, patch, metallic);
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	METALLIC = metallic;

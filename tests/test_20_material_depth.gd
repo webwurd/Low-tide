@@ -54,3 +54,17 @@ func run() -> void:
 	var menus = t.shared.get("menus")
 	var sm = menus.settings_menu() if menus != null else null
 	ok(sm != null and sm.controls.has("reflections"), "the Graphics page has the reflections checkbox")
+
+	print("== material depth: anti-aliasing defaults, moss, indoor tint")
+	ok(int(cfg.DEFAULTS["msaa"]) == 2, "MSAA defaults to 4x (matches the High preset the game starts on)")
+	ok(int(cfg.PRESETS[1]["msaa"]) == 1 and int(cfg.PRESETS[0]["msaa"]) == 0, "Medium preset uses 2x MSAA, Low stays off")
+	var gm: ShaderMaterial = load("res://assets/materials/granite.tres")
+	ok(float(gm.get_shader_parameter("moss")) > 0.3 and float(gm.get_shader_parameter("rough_floor")) >= 0.7, "rocks carry moss and a roughness floor")
+	ok(float(PropLoader.prop_look["rough_floor"]) >= 0.6, "authored props keep a roughness floor (no wet-looking plastic)")
+	var cot: Node = (load("res://scenes/interiors/Cottage.tscn") as PackedScene).instantiate()
+	var fills := 0
+	for l in cot.find_children("*Fill", "OmniLight3D", true, false):
+		if l.is_in_group("window_light"):
+			fills += 1
+	ok(fills >= 2, "the cottage has cool window fill lights on the daylight scale")
+	cot.free()

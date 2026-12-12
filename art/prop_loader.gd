@@ -36,7 +36,7 @@ const PROJECT_PREFIX := "project_"
 ## Light-model settings for authored props, so they keep the look they have in
 ## Blender (the shared defaults wrap the light and add a broad sheen that washes them out),
 ## and a cap on metallic: with no reflection probe a fully metallic brass reads black.
-static var prop_look := {"wrap": 0.3, "shadow_fill": 0.5, "rim_strength": 0.3, "spec_strength": 0.1, "metal_cap": 0.8}
+static var prop_look := {"wrap": 0.3, "shadow_fill": 0.5, "rim_strength": 0.3, "spec_strength": 0.1, "metal_cap": 0.8, "rough_floor": 0.72}
 
 ## A painterly ShaderMaterial carrying over what a glTF BaseMaterial3D says:
 ## albedo colour + texture, metallic, roughness, emission (colour, energy, texture)
@@ -63,6 +63,7 @@ static func painterly_from(src: Material) -> Material:
 	m.set_shader_parameter("macro_tex", _macro_tex())
 	m.set_shader_parameter("roughness", b.roughness)
 	m.set_shader_parameter("metallic", minf(b.metallic, float(prop_look["metal_cap"])))
+	m.set_shader_parameter("rough_floor", prop_look["rough_floor"])
 	for k in ["wrap", "shadow_fill", "rim_strength", "spec_strength"]:
 		m.set_shader_parameter(k, prop_look[k])
 	if b.emission_enabled:

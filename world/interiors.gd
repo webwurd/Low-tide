@@ -96,5 +96,5 @@ func set_outside(daylight: float, sky_top: Color, sky_horizon: Color, sea: Color
 		_window_view.set_shader_parameter("sea", sea)
 		_window_view.set_shader_parameter("energy", lerpf(0.35, 1.15, daylight))
 	for l in _window_lights:
-		l.light_energy = lerpf(0.06, 2.0, daylight)
+		l.light_energy = lerpf(0.06, 2.0, daylight) * float(l.get_meta("window_scale", 1.0))
 		l.light_color = sky_horizon.lerp(Color("b9cde0"), 0.5)

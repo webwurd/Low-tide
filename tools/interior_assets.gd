@@ -83,6 +83,17 @@ static func _window_light(root: Node, name: String, pos: Vector3, aim: Vector3) 
 	root.add_child(s)
 	s.look_at_from_position(pos, aim, Vector3.UP)
 	s.add_to_group("window_light", true)
+	# Soft cool spill with no shadow: the counter-colour to the amber lamps (follows the same daylight scale).
+	var f := OmniLight3D.new()
+	f.name = name + "Fill"
+	f.light_color = Color("a9bfe6")
+	f.omni_range = 5.5
+	f.omni_attenuation = 1.2
+	f.light_specular = 0.0
+	f.set_meta("window_scale", 0.4)
+	f.position = pos.lerp(aim, 0.35) + Vector3(0, -0.3, 0)
+	root.add_child(f)
+	f.add_to_group("window_light", true)
 
 ## Flat room shell: plank floor, wainscot + plaster walls, beamed ceiling.
 static func _shell(k: MeshKit, size: Vector3, wall := "plaster", floor_mat := "wood_floor", wainscot := true) -> void:

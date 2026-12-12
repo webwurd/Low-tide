@@ -259,6 +259,14 @@ spot_range = 8.0
 spot_angle = 38.0
 spot_angle_attenuation = 1.3
 
+[node name="WindowFill" type="OmniLight3D" parent="." groups=["window_light"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.63, 1.39, -1.49)
+light_color = Color(0.662745, 0.74902, 0.901961, 1)
+light_specular = 0.0
+omni_range = 5.5
+omni_attenuation = 1.2
+metadata/window_scale = 0.4
+
 [node name="ReflectionProbe" type="ReflectionProbe" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 max_distance = 7.95

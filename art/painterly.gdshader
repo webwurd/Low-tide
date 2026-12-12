@@ -72,6 +72,7 @@ void fragment() {
 	float damp;
 	float rough = surf_response(col, roughness, dot(detail, vec3(0.3333)), patch,
 			surf_curvature(v_wnrm, v_wpos), ao_lum, metallic, damp);
+	surf_moss(col, rough, v_wnrm, patch, metallic);
 
 	// Wetness: rain on up-facing surfaces, and everything below the tide line.
 	float wet = wetness * wet_response * smoothstep(-0.2, 0.6, v_wnrm.y);

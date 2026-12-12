@@ -26,7 +26,7 @@ func _run() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color.BLACK
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("6a5846")
+	env.ambient_light_color = Color("625b6c")
 	env.ambient_light_energy = 0.35
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 6.0
@@ -39,6 +39,7 @@ func _run() -> void:
 	env.adjustment_contrast = 1.05
 	env.adjustment_saturation = 1.08
 	SsrTuning.apply(env, 0 if OS.get_environment("NOSSR") == "1" else 2, true)
+	RenderingServer.global_shader_parameter_set("shadow_tint", Color("2e3050"))
 	var we := WorldEnvironment.new(); we.environment = env; root.add_child(we)
 	var room: Node3D = (load("res://scenes/interiors/%s.tscn" % scene) as PackedScene).instantiate()
 	root.add_child(room)

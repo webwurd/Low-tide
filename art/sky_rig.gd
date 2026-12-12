@@ -4,7 +4,7 @@ class_name SkyRig extends Node
 ## values come from the Atmosphere (time of day) and WeatherLook (per-day
 ## weather) resources so art can tune them without touching code.
 
-const INDOOR_AMBIENT := Color("6a5846")
+const INDOOR_AMBIENT := Color("625b6c")
 
 var atmos: Atmosphere
 var env: Environment
@@ -255,4 +255,4 @@ func _apply_indoor(minute: float) -> void:
 	env.adjustment_saturation = 1.08
 	RenderingServer.global_shader_parameter_set("daylight", atmos.day_factor(minute))
 	RenderingServer.global_shader_parameter_set("wetness", 0.0)
-	RenderingServer.global_shader_parameter_set("shadow_tint", Color("3a2c2a"))
+	RenderingServer.global_shader_parameter_set("shadow_tint", Color("2e3050"))   # slate-violet shadows, not brown

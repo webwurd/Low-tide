@@ -38,17 +38,30 @@ float surf_response(inout vec3 col, float base_rough, float lum, float patch, fl
 	float convex = smoothstep(1.5, 9.0, curv);
 	float concave = smoothstep(1.5, 9.0, -curv);
 	float broken = smoothstep(0.38, 0.62, lum + (patch - 0.5) * 0.6);
-	float edge = convex * broken * wear;
+	float edge = clamp(convex * 1.3, 0.0, 1.0) * broken * wear;
 	vec3 bare = mix(col * 1.45 + 0.04, col * 1.7 + 0.06, metal);
 	col = mix(col, bare, edge);
 	r = mix(r, mix(0.78, 0.22, metal), edge * 0.7);
 
-	float dirt = clamp(concave + (1.0 - ao) * 0.8 + smoothstep(0.42, 0.18, lum) * 0.6, 0.0, 1.0) * cavity;
-	col *= 1.0 - dirt * 0.38;
+	float dirt = clamp(concave * 1.2 + (1.0 - ao) * 0.9 + smoothstep(0.36, 0.16, lum) * 0.25, 0.0, 1.0) * cavity;
+	col *= 1.0 - dirt * 0.3;
 	r += dirt * 0.18;
 
 	damp = damp_patch * smoothstep(0.58, 0.78, patch);
-	col *= 1.0 - damp * 0.3;
+	col *= 1.0 - damp * 0.22;
 	r = mix(r, 0.2, damp * 0.8);
 	return clamp(r, 0.05, 1.0);
+}
+
+// Moss / lichen on upward faces, patchy by the same noise as the gloss patches. Rocks and wet wood set `moss`;
+// everything else leaves it at 0. Matte, slightly cool green-olive.
+uniform float moss : hint_range(0.0, 1.0) = 0.0;
+uniform float rough_floor : hint_range(0.0, 1.0) = 0.0;   // minimum roughness of non-metals: keeps rocks and clutter from reading wet or polished
+
+void surf_moss(inout vec3 col, inout float r, vec3 wnrm, float patch, float metal) {
+	float up = smoothstep(0.5, 0.9, wnrm.y);
+	float m = up * smoothstep(0.42, 0.68, patch) * moss;
+	col = mix(col, vec3(0.2, 0.27, 0.13) * (0.8 + patch * 0.5), m * 0.8);
+	r = mix(r, 0.96, m);
+	r = max(r, rough_floor * (1.0 - clamp(metal * 2.0, 0.0, 1.0)));
 }
