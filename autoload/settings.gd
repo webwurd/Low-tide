@@ -27,6 +27,7 @@ const DEFAULTS := {
 	# lighting
 	"brightness": 1.0, "exposure": 1.0, "night_assist": 0.0, "fog_scale": 1.0, "glow": true, "beam_scale": 1.0,
 	"reflections": true,       # screen-space reflections (Medium and High only; Low / Steam Deck never run them)
+	"light_shafts": true, "dust_motes": true,
 	# controls
 	"mouse_sens": 1.0, "bino_sens": 1.0, "pad_sens": 1.0, "invert_y": false, "deadzone": 0.2,
 	"toggle_binoculars": false, "toggle_watch": false, "toggle_hold": false,

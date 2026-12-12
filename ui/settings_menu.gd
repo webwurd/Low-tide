@@ -182,6 +182,8 @@ func _build_lighting() -> void:
 	_check(p, "glow", "Bloom / glow")
 	_check(p, "reflections", "Screen-space reflections")
 	_slider(p, "beam_scale", "Lighthouse beam intensity")
+	_check(p, "light_shafts", "Light shafts in fog")
+	_check(p, "dust_motes", "Drifting dust in sunbeams")
 
 func _build_controls() -> void:
 	var p := _page("Controls")
