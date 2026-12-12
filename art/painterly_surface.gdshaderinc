@@ -51,6 +51,6 @@ float surf_response(inout vec3 col, float base_rough, float lum, float patch, fl
 	col *= 1.0 - damp * 0.3;
 	r = mix(r, 0.2, damp * 0.8);
 	// Non-metals never drop below a satin floor (no polished-pebble rocks); metal and damp patches may.
-	float floor_r = mix(0.42, 0.05, max(metal, damp));
+	float floor_r = mix(0.6, 0.05, max(metal, damp));
 	return clamp(r, floor_r, 1.0);
 }

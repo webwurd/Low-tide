@@ -16,7 +16,7 @@ const DEFAULTS := {
 	"vsync": 1,                # 0 off, 1 on, 2 adaptive
 	"fps_cap": 0,              # 0 = unlimited
 	"render_scale": 1.0,
-	"msaa": 1,                 # 0 off, 1 2x, 2 4x, 3 8x
+	"msaa": 0,                 # 0 off, 1 2x, 2 4x, 3 8x
 	"shadow_quality": 2,       # 0 off, 1 low, 2 medium, 3 high
 	"ocean_detail": 2,         # 0 low, 1 medium, 2 high
 	"quality_preset": 2,       # 0 low, 1 medium, 2 high, 3 deck, 4 custom
@@ -54,7 +54,7 @@ const RANGES := {
 const PRESET_KEYS := ["render_scale", "msaa", "shadow_quality", "ocean_detail", "fps_cap"]
 const PRESETS := [
 	{"render_scale": 0.75, "msaa": 0, "shadow_quality": 1, "ocean_detail": 0, "fps_cap": 0},    # low
-	{"render_scale": 0.9, "msaa": 1, "shadow_quality": 2, "ocean_detail": 1, "fps_cap": 0},     # medium
+	{"render_scale": 0.9, "msaa": 0, "shadow_quality": 2, "ocean_detail": 1, "fps_cap": 0},     # medium
 	{"render_scale": 1.0, "msaa": 2, "shadow_quality": 3, "ocean_detail": 2, "fps_cap": 0},     # high
 	{"render_scale": 0.8, "msaa": 0, "shadow_quality": 1, "ocean_detail": 1, "fps_cap": 60},    # steam deck
 ]
@@ -210,8 +210,6 @@ func _apply_graphics(key: String) -> void:
 			var vp2 := get_viewport()
 			if vp2:
 				vp2.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X][int(v("msaa"))]
-				# With MSAA off (Low, Steam Deck) fall back to FXAA so silhouettes are never raw stair-steps.
-				vp2.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if int(v("msaa")) == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 		"shadow_quality":
 			RenderingServer.directional_shadow_atlas_set_size([1024, 1024, 2048, 4096][int(v("shadow_quality"))], true)
 
