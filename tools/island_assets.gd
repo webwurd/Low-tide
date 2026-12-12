@@ -48,6 +48,8 @@ static func _terrain() -> void:
 			["moss_tex", "moss_albedo"], ["macro_tex", "macro_breakup"], ["sand_nrm", "sand_normal"],
 			["rock_nrm", "granite_normal"], ["grass_nrm", "grass_normal"]]:
 		m.set_shader_parameter(pair[0], load(T + pair[1] + ".png"))
+	for i in Terrain.PATH_SEGMENTS.size():
+		m.set_shader_parameter("path_seg%d" % i, Terrain.PATH_SEGMENTS[i])
 	ResourceSaver.save(m, "res://assets/materials/terrain.tres")
 	m.take_over_path("res://assets/materials/terrain.tres")
 	var mesh := Terrain.build_smooth_mesh()

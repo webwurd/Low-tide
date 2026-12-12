@@ -22,6 +22,14 @@ const SOUTH_A := Vector2(12.0, 20.0)
 const SOUTH_B := Vector2(18.0, 56.0)
 const VAULT_C := Vector2(18.0, 62.0)
 const LANE_HALF_WIDTH := 2.0
+## Worn footpath (xz start, xz end): pier head -> fork -> lighthouse door, and
+## fork -> cottage door (COTTAGE_POS + (0, 3.8) turned by COTTAGE_YAW). The terrain
+## shader paints these; nothing about the height field or collision depends on them.
+const PATH_SEGMENTS := [
+	Vector4(0.0, 12.6, -1.6, 7.4),
+	Vector4(-1.6, 7.4, 0.0, -1.0),
+	Vector4(-1.6, 7.4, -6.8, 4.9),
+]
 
 static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
 	var ab := b - a
