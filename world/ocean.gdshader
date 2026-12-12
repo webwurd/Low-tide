@@ -1,8 +1,11 @@
 shader_type spatial;
-// Low Tide sea: Gerstner swell + scrolling detail normals; depth-based colour
-// (you can see the sandbars through the shallows); refraction; shoreline and
-// crest foam; sun-lit crests glow when backlit. Sky reflections and sun glints
-// come from the engine's specular (low roughness) on the final normal.
+// Low Tide sea: Gerstner swell + scrolling detail normals; a three-stop depth
+// ramp (shoal -> shallow -> deep, so you see the sandbars through the shallows);
+// refraction; foam on crests (whitecaps and wind streaks), wash rings and lace
+// where the water meets rock, pier piles and the wreck; a storm palette that stays
+// readable; sun / moon glitter. Sky reflections come from the engine's specular
+// (low roughness) on the final normal. Particle spray and tide-line decals are
+// separate nodes (atmosphere session); this shader only draws water.
 render_mode blend_mix, depth_draw_always, cull_back, specular_schlick_ggx;
 
 global uniform vec3 sun_dir;
@@ -10,14 +13,19 @@ global uniform vec4 sun_color;
 global uniform float daylight;
 global uniform float wind;
 global uniform float wetness;
+global uniform vec4 fog_tint;
+global uniform vec4 key_glint;         // sun/moon glitter colour (art/terrain_water_fx.gd)
+global uniform float fx_tier;          // 0 low, 1 medium, 2 high
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D foam_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_black;
 
-uniform vec4 shallow_col : source_color = vec4(0.18, 0.42, 0.42, 1.0);
-uniform vec4 deep_col : source_color = vec4(0.05, 0.13, 0.18, 1.0);
+uniform vec4 shoal_col : source_color = vec4(0.4, 0.68, 0.6, 1.0);       // the first metre over sand
+uniform vec4 shallow_col : source_color = vec4(0.18, 0.44, 0.43, 1.0);
+uniform vec4 deep_col : source_color = vec4(0.06, 0.16, 0.21, 1.0);
+uniform vec4 storm_col : source_color = vec4(0.14, 0.23, 0.26, 1.0);     // deep colour once the sea is up: slate-green, not black
 uniform vec4 foam_col : source_color = vec4(0.88, 0.91, 0.9, 1.0);
 uniform float flow_time = 0.0;         // advanced by Ocean (time_scale 0 freezes the sea)
 uniform float wave_height = 0.14;      // from DayData; 0.06 still .. 0.45 storm
@@ -25,6 +33,8 @@ uniform float clarity = 3.2;           // metres of water before it reads as dee
 uniform float detail_strength = 0.35;
 uniform float foam_width = 0.38;
 uniform float refraction = 0.025;
+uniform float glitter = 1.0;           // strength of the sparkle (0 turns it off)
+uniform float whitecap = 1.0;          // crest foam coverage multiplier
 
 varying vec3 v_world;
 varying vec3 v_nrm;
@@ -95,26 +105,68 @@ void fragment() {
 	}
 	vec3 refr = textureLod(screen_tex, ruv, 0.0).rgb;
 
+	float storm = smoothstep(0.2, 0.45, wave_height);
 	float absorb = 1.0 - exp(-depth_m / clarity);
-	vec3 body = mix(shallow_col.rgb, deep_col.rgb, smoothstep(0.0, 1.0, absorb));
+	// Colour ramp over depth: shoal (pale, sand shows) -> shallow -> deep (or storm slate).
+	vec3 deep = mix(deep_col.rgb, storm_col.rgb, storm);
+	vec3 ramp = mix(shallow_col.rgb, shoal_col.rgb, 1.0 - smoothstep(0.0, 1.5, depth_m));
+	vec3 body = mix(ramp, deep, smoothstep(0.0, 1.0, absorb));
 	vec3 transmit = refr * mix(vec3(0.75, 0.9, 0.88), vec3(0.3, 0.5, 0.55), absorb) * (1.0 - absorb);
+	// Light scattered up from the water body: the swell stays readable under a dark sky.
+	vec3 scatter = fog_tint.rgb * (0.05 + 0.1 * storm) * (0.35 + v_crest) * clamp(0.3 + daylight, 0.3, 1.0);
 
-	// Foam: a lacy band at the shoreline, plus wind-whipped crests.
+	// Foam. Lace textures (two scales) drive every kind.
 	vec2 fuv = v_world.xz * 0.42 + vec2(flow_time * 0.03, -flow_time * 0.02);
 	float lace = mix(texture(foam_tex, fuv).r, texture(foam_tex, fuv * 1.9 + 0.37).r, 0.5);
 	float lace2 = texture(foam_tex, v_world.xz * 0.09 - flow_time * 0.012).r;
-	float shore = 1.0 - smoothstep(0.0, foam_width, depth_m + (lace2 - 0.5) * 0.25);
+	// 1) Contact foam: a band where the surface meets rock, piles, the wreck or the beach,
+	//    wider in a storm, plus rings of wash that slide out from the contact line.
+	float cw = foam_width * (1.0 + 1.6 * storm);
+	float shore = 1.0 - smoothstep(0.0, cw, depth_m + (lace2 - 0.5) * 0.25);
 	shore *= shore;
 	float pulse = 0.65 + 0.35 * sin(flow_time * 0.9 + v_world.x * 0.05 + v_world.z * 0.04);
-	float crest = smoothstep(0.55, 0.95, v_crest + lace2 * 0.2) * clamp(wave_height * 2.5, 0.0, 1.0);
-	float foam = clamp(shore * pulse * smoothstep(0.2, 0.75, lace + shore * 0.35) * 0.85 + crest * smoothstep(0.4, 0.7, lace), 0.0, 1.0);
+	float contact = shore * pulse * smoothstep(0.2, 0.75, lace + shore * 0.35) * 0.85;
+	if (fx_tier > 0.5) {
+		float ring_t = depth_m * 7.0 - flow_time * (1.1 + storm) + lace * 2.5;
+		float ring = smoothstep(0.6, 1.0, sin(ring_t) * 0.5 + 0.5) * (1.0 - smoothstep(cw, cw * 2.8 + 0.5, depth_m));
+		contact = max(contact, ring * smoothstep(0.3, 0.7, lace) * 0.55 * (0.6 + 0.4 * storm));
+	}
+	// 2) Whitecaps on the crests, more of them as the sea gets up, with streaks laid
+	//    along the wind where the foam is torn off the tops.
+	vec2 wdir = normalize(vec2(1.0, 0.35));
+	vec2 suv = vec2(dot(v_world.xz, wdir) * 0.035 - flow_time * 0.05, dot(v_world.xz, vec2(-wdir.y, wdir.x)) * 0.5);
+	float streak = texture(foam_tex, suv).r;
+	float cover = clamp(wave_height * 3.0, 0.0, 1.0) * whitecap;
+	float cth = mix(0.62, 0.34, storm);
+	float crest = smoothstep(cth, cth + 0.28, v_crest + lace2 * 0.22 - 0.05) * cover;
+	float caps = crest * smoothstep(0.35, 0.65, lace * 0.6 + streak * 0.5);
+	float streaks = storm * smoothstep(0.55, 0.85, streak) * smoothstep(0.12, 0.5, v_crest + lace2 * 0.3) * 0.55;
+	float foam = clamp(contact + caps + streaks, 0.0, 1.0);
 
 	// Backlit crests glow towards the sun at golden hour.
 	vec3 view_w = normalize(v_world - CAMERA_POSITION_WORLD);
-	float sss = pow(clamp(dot(view_w, normalize(sun_dir)), 0.0, 1.0), 5.0) * (0.3 + v_crest) * daylight;
+	vec3 L = normalize(sun_dir);
+	float sss = pow(clamp(dot(view_w, L), 0.0, 1.0), 5.0) * (0.3 + v_crest) * daylight;
 
-	ALBEDO = mix(body * absorb, foam_col.rgb, foam);
-	EMISSION = transmit * (1.0 - foam) + shallow_col.rgb * sun_color.rgb * sss * 0.45 * (1.0 - foam);
+	// Glitter: broad sheen from the swell normal plus a fine, fast sparkle from a
+	// high-frequency normal. key_glint is the sun by day and the moon at night.
+	float sparkle = 0.0;
+	if (fx_tier > 0.5 && glitter > 0.0) {
+		vec2 gn = texture(normal_tex, v_world.xz * 0.7 + flow_time * vec2(0.05, -0.03)).xy * 2.0 - 1.0;
+		vec3 wg = normalize(wn + vec3(gn.x, 0.0, -gn.y) * 0.3);
+		sparkle = pow(max(dot(reflect(view_w, wg), L), 0.0), 500.0);
+	}
+	float sheen = pow(max(dot(reflect(view_w, wn), L), 0.0), 50.0);
+	float above = smoothstep(0.0, 0.12, L.y);
+	float near_k = 1.0 - smoothstep(80.0, 450.0, dist);
+	vec3 glint = key_glint.rgb * (sheen * 0.35 + sparkle * 8.0 * glitter) * above * near_k * (1.0 - foam);
+
+	// Far water melts into the horizon haze instead of ending in a dark edge.
+	float far_k = smoothstep(200.0, 750.0, dist);
+
+	ALBEDO = mix(body * absorb, foam_col.rgb, foam) * (1.0 - far_k * 0.5);
+	EMISSION = transmit * (1.0 - foam) + scatter * (1.0 - foam * 0.5)
+		+ shallow_col.rgb * sun_color.rgb * sss * 0.45 * (1.0 - foam) + glint + fog_tint.rgb * far_k * 0.3;
 	ROUGHNESS = mix(0.06 + wind * wind * 0.28, 0.85, foam);
 	SPECULAR = mix(0.55, 0.2, foam);
 	METALLIC = 0.0;
