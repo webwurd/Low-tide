@@ -17,7 +17,8 @@ func _run() -> void:
 		out = args[0]
 	if args.size() > 1:
 		filter = args[1]
-	root.size = Vector2i(1280, 720)
+	var sz := OS.get_environment("SHOT_W")
+	root.size = Vector2i(int(sz), int(sz) * 9 / 16) if sz != "" else Vector2i(1280, 720)
 	var clock := root.get_node("GameClock")
 	var dd := root.get_node("DayDirector")
 	main = load("res://main.tscn").instantiate()
@@ -33,7 +34,10 @@ func _run() -> void:
 	var pier: Vector3 = main.island.spawn_point
 	# Terrain: hillside, path to the cottage, clear morning.
 	clock.set_time(5, 560.0)
-	await _shoot("tw1_terrain_hill", _ground(-3.5, 15.0), 0.25, -0.12)
+	await _shoot("tw1_terrain_hill", _ground(-0.9, 10.2), 0.0, -0.3)
+	# Terrain: the cold, clear day's frost on the grass slopes below the cottage.
+	clock.set_time(6, 560.0)
+	await _shoot("tw5_terrain_frost", _ground(-4.0, 11.0), 0.45, -0.12)
 	# Terrain: the sea-stack slope that read as a flat dark wedge.
 	clock.set_time(7, 440.0)
 	await _shoot("tw2_terrain_stack", _ground(-60.0, -4.0), 1.45, 0.0)

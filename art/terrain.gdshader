@@ -25,13 +25,13 @@ uniform sampler2D sand_tex : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D moss_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
-uniform sampler2D macro_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
+uniform sampler2D macro_tex : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D sand_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grass_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 
 uniform vec4 sand_col : source_color = vec4(0.66, 0.6, 0.5, 1.0);
-uniform vec4 wet_sand_col : source_color = vec4(0.36, 0.34, 0.3, 1.0);
+uniform vec4 wet_sand_col : source_color = vec4(0.46, 0.43, 0.38, 1.0);
 uniform vec4 rock_col : source_color = vec4(0.5, 0.48, 0.47, 1.0);
 uniform vec4 rock_low_col : source_color = vec4(0.3, 0.33, 0.34, 1.0);
 uniform vec4 weed_col : source_color = vec4(0.26, 0.28, 0.17, 1.0);
@@ -138,6 +138,8 @@ void fragment() {
 	col = mix(col, moss_col.rgb * moss_d, moss_m);
 	col = mix(col, scree, scree_m);
 	vec3 sand = mix(wet_sand_col.rgb, sand_col.rgb, smoothstep(0.4, 2.2, h)) * sand_d;
+	// Beach texture: shell/pebble speckle and long, soft ripple bands.
+	sand *= (0.86 + 0.3 * t_noise(p.xz * 9.0)) * (0.92 + 0.16 * sin(p.x * 1.3 + p.z * 0.9 + m2.g * 9.0));
 	col = mix(col, sand, sand_m * (1.0 - rock_m * 0.75));
 
 	// ---- Footpath: packed earth, frayed edges, darker along the middle ----
@@ -177,7 +179,7 @@ void fragment() {
 	float swash = smoothstep(tide_height + 1.1, tide_height + 0.2, p.y) * (1.0 - wet_tide) * (1.0 - smoothstep(3.2, 3.9, p.y));
 	float intertidal = (1.0 - smoothstep(3.6, 4.5, p.y)) * 0.3;
 	float wet = clamp(max(max(max(wet_tide, swash * 0.85), intertidal), wetness * 0.75 * smoothstep(0.3, 0.9, n.y)), 0.0, 1.0);
-	col *= mix(1.0, 0.55, wet);
+	col *= mix(1.0, mix(0.55, 0.72, sand_m), wet);
 	// A thin dark edge at the high-water mark and a pale salt line just above it.
 	float hw = tide_height + 0.9 + (m3.g - 0.5) * 0.25;
 	col *= 1.0 - 0.12 * smoothstep(0.12, 0.0, abs(p.y - hw)) * sand_m;
