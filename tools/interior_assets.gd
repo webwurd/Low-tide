@@ -260,8 +260,18 @@ static func _watch_room() -> void:
 	_place(root, "crate", Vector3(-1.6, 0.0, 1.45), 0.9, "Crate")
 	_place(root, "oilskin", Vector3(1.55, 1.75, 1.95), PI + 0.65, "Oilskin")
 	_place(root, "hand_lantern", Vector3(-1.6, 0.41, 1.45), 0.3, "HandLantern")
+	# Set dressing (Blender props).
+	_place(root, "wall_lamp", Vector3(0.0, 2.3, -2.48), 0.0, "WallLampFixture")
+	_place(root, "stool", Vector3(1.85, 0.0, 0.55), 0.4, "Stool")
+	_place(root, "kettle", Vector3(1.85, 0.452, 0.55), 0.9, "Kettle")
+	_place(root, "bucket", Vector3(0.95, 0.0, 2.0), 0.0, "Bucket")
+	_place(root, "rope_coil", Vector3(0.1, 0.0, -2.0), 0.6, "RopeCoil")
+	_place(root, "tool_board", Vector3(2.43, 1.45, 0.3), -PI / 2.0, "ToolBoard")
+	_place(root, "wall_clock", Vector3(1.044, 1.95, -2.239), -0.4363, "StationClock")
+	_place(root, "log_shelf", Vector3(-0.6367, 1.45, -2.376), 0.2618, "LogShelf")
+	_place(root, "signal_flags", Vector3(-2.087, 2.4, 1.205), 2.094, "SignalFlags")
 	SceneUtil.body(root, "Furniture", [
-		[SceneUtil.box_shape(Vector3(0.95, 2.2, 0.95)), Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(-1.3, 1.1, -1.3))],
+		[SceneUtil.box_shape(Vector3(0.65, 2.2, 0.65)), Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(-1.3, 1.1, -1.3))],
 		[CylinderShape3D.new(), Transform3D(Basis(), Vector3(1.2, 1.0, -1.0))]])
 	_it(root, "weights", "Wind the clockwork weights", Vector3(-1.6, 1.2, -0.9), 2.4, 3.0, [weights])
 	_it(root, "stairs_up", "Climb to the lantern room", Vector3(1.4, 1.0, -0.6), 2.2, 0.0, [stair])
@@ -310,10 +320,15 @@ static func _lantern_room() -> void:
 	_place(root, "oil_can", Vector3(0.9, 0.0, -1.5), 2.0, "OilCan")
 	var locker := _place(root, "locker", Vector3(-1.35, 0.0, -1.55), atan2(1.35, 1.55), "Locker")
 	_place(root, "hand_lantern", Vector3(-1.5, 0.49, 0.75), 0.2, "HandLantern")
+	_place(root, "stool", Vector3(0.95, 0.0, -0.4), 1.1, "Stool")
+	_place(root, "bucket", Vector3(1.7, 0.0, -0.9), 0.5, "Bucket")
+	_place(root, "spyglass", Vector3(-0.2, 0.0, -1.3), PI + 0.4, "Spyglass")
+	_place(root, "wall_lamp", Vector3(-2.24, 1.5, 0), PI / 2.0, "WallLampW")
+	_place(root, "wall_lamp", Vector3(2.24, 1.5, 0), -PI / 2.0, "WallLampE")
 	SceneUtil.body(root, "Furniture", [
-		[SceneUtil.box_shape(Vector3(0.9, 1.7, 0.9)), Transform3D(Basis(), Vector3(0, 0.85, 0))],
+		[SceneUtil.box_shape(Vector3(1.3, 1.7, 1.3)), Transform3D(Basis(), Vector3(0, 0.85, 0))],
 		[SceneUtil.box_shape(Vector3(0.42, 0.5, 1.3)), Transform3D(Basis(Vector3.UP, -0.6), Vector3(-1.45, 0.25, 1.0))],
-		[SceneUtil.box_shape(Vector3(0.88, 1.4, 0.36)), Transform3D(Basis(Vector3.UP, atan2(1.35, 1.55)), Vector3(-1.35, 0.7, -1.55))]])
+		[SceneUtil.box_shape(Vector3(0.94, 0.56, 0.52)), Transform3D(Basis(Vector3.UP, atan2(1.35, 1.55)), Vector3(-1.35, 0.28, -1.55))]])
 	_it(root, "locker", "Open the keeper's locker", Vector3(-1.5, 1.1, -1.4), 1.8, 0.0, [locker], "tape_4")
 	_it(root, "lamp", "Light the lamp", Vector3(0.0, 1.2, 0.9), 2.2, 2.0, [lens, burner])
 	_it(root, "bench", "Sit and wait", Vector3(-1.0, 0.9, 1.2), 2.2, 0.0, [bench])
