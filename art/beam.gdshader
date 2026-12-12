@@ -31,5 +31,6 @@ void fragment() {
 	float scene_z = -world.z / world.w;
 	float soft = clamp((scene_z + VERTEX.z) / 4.0, 0.0, 1.0);
 	vec3 col = mix(beam_color, far_tint * beam_color, smoothstep(0.1, 0.9, along));
-	ALBEDO = col * intensity * edge * core * wob * fade * near * soft;
+	float eye = smoothstep(3.0, 14.0, length(VERTEX));   // no hot streak right at the lens of the eye
+	ALBEDO = col * eye * intensity * edge * core * wob * fade * near * soft;
 }
