@@ -16,7 +16,7 @@ const DEFAULTS := {
 	"vsync": 1,                # 0 off, 1 on, 2 adaptive
 	"fps_cap": 0,              # 0 = unlimited
 	"render_scale": 1.0,
-	"msaa": 0,                 # 0 off, 1 2x, 2 4x, 3 8x
+	"msaa": 2,                 # 0 off, 1 2x, 2 4x, 3 8x (default matches the High preset)
 	"shadow_quality": 2,       # 0 off, 1 low, 2 medium, 3 high
 	"ocean_detail": 2,         # 0 low, 1 medium, 2 high
 	"quality_preset": 2,       # 0 low, 1 medium, 2 high, 3 deck, 4 custom
@@ -53,7 +53,7 @@ const RANGES := {
 const PRESET_KEYS := ["render_scale", "msaa", "shadow_quality", "ocean_detail", "fps_cap"]
 const PRESETS := [
 	{"render_scale": 0.75, "msaa": 0, "shadow_quality": 1, "ocean_detail": 0, "fps_cap": 0},    # low
-	{"render_scale": 0.9, "msaa": 0, "shadow_quality": 2, "ocean_detail": 1, "fps_cap": 0},     # medium
+	{"render_scale": 0.9, "msaa": 1, "shadow_quality": 2, "ocean_detail": 1, "fps_cap": 0},     # medium
 	{"render_scale": 1.0, "msaa": 2, "shadow_quality": 3, "ocean_detail": 2, "fps_cap": 0},     # high
 	{"render_scale": 0.8, "msaa": 0, "shadow_quality": 1, "ocean_detail": 1, "fps_cap": 60},    # steam deck
 ]
