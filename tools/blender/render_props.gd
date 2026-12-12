@@ -2,7 +2,7 @@ extends SceneTree
 ## Review render for a Blender-built prop: the factory model (left) beside the GLB (right),
 ## in warm morning light, on a floor or a wall. Run it, look at the PNGs, show the user.
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan \
-##     -s tools/blender/render_props.gd -- <outdir> <model.glb> <factory_name|-> [floor|wall]
+##     -s tools/blender/render_props.gd -- <outdir> <model.glb> <factory_name|-> [floor|wall|ground]
 ## <factory_name> is the generated model it replaces (assets/models/<name>.res); "-" shows the GLB alone.
 ## Writes <outdir>/review_front.png, review_three_quarter.png, review_close_glb.png (+ review_close_factory.png).
 ## Also prints triangle counts and the GLB's top-level node names.
@@ -61,14 +61,14 @@ func _run() -> void:
 	root.add_child(node)
 	var size := _bounds(node).size
 	var spread := maxf(size.x, 0.3) * 0.75 + 0.1
-	var lift := 0.4 if wall else 0.0
+	var lift := 0.4 if wall else (-_bounds(node).position.y if a.size() > 3 and a[3] == "ground" else 0.0)   # "ground": lowest point on the floor (rocks, plants)
 	var has_fac: bool = a[2] != "-"
 	node.position = Vector3(spread if has_fac else 0.0, lift, 0)
 	var fac: MeshInstance3D = null
 	if has_fac:
 		fac = MeshInstance3D.new()
 		fac.mesh = load("res://assets/models/%s.res" % a[2])
-		fac.position = Vector3(-spread, lift, 0)
+		fac.position = Vector3(-spread, lift if not wall else lift, 0)
 		root.add_child(fac)
 	var surf := MeshInstance3D.new()
 	if wall:

@@ -56,3 +56,11 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
 
 ## Godot Engine
 MIT licence, (c) Godot Engine contributors. https://godotengine.org/license
+
+## Models from libraries (hand-added)
+
+Converted for the game by `tools/blender/props/spruce_1.py`; the Quaternius packs are CC0 (public domain), credit is a courtesy.
+
+| Asset | Source | Author | Licence |
+|---|---|---|---|
+| `assets/models/spruce_1.glb`, `spruce_1_Pine_Leaves.png`, `spruce_1_Tree_Bark.jpg` (Pine_1) | [Textured Stylized Trees, OpenGameArt](https://opengameart.org/content/lowpoly-textured-trees) | Quaternius | CC0 1.0 |
