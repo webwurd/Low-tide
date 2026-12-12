@@ -118,6 +118,7 @@ func _apply_quality() -> void:
 	env.sdfgi_enabled = t == 2
 	env.ssil_enabled = t == 2
 	env.ssao_enabled = t >= 1
+	SsrTuning.apply(env, t, bool(Settings.v("reflections")))
 	env.volumetric_fog_enabled = t >= 1
 	cam_attr.dof_blur_far_enabled = t >= 1 and not bool(Settings.v("reduce_motion"))
 	key_light.light_angular_distance = 0.6 if t == 2 else 0.0
@@ -143,6 +144,7 @@ func apply(outdoors: bool, minute: float, dd: DayData) -> void:
 	if _indoors != 0:
 		_indoors = 0
 		env.background_mode = Environment.BG_SKY
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		env.fog_enabled = true
 		key_light.visible = true
@@ -237,6 +239,8 @@ func _apply_indoor(minute: float) -> void:
 		_indoors = 1
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color.BLACK
+		# Indoors the outdoor sky must not show in brass or varnish: the room's ReflectionProbe supplies reflections.
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.fog_enabled = false
 		key_light.visible = false

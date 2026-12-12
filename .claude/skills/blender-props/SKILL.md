@@ -86,6 +86,31 @@ named `<mesh>_art`. Two things follow:
 - **Restyle lock:** `assets/library/lock.json` can force one painterly material over a GLB
   (`restyle`). That flattens multi-material props, so it is not used for Blender props.
 
+### Material depth (what the lighting and shader now do for your prop)
+
+Nothing extra is required on a prop for these, but know what they read:
+
+- **Surface response** (`art/painterly_surface.gdshaderinc`, used by `painterly_prop.gdshader`): roughness
+  varies with the albedo texture's luminance plus world-space gloss/dull patches; convex edges show wear;
+  creases and low vertex-AO collect dirt. Edges are found from the interpolated normal, so **bevel your
+  edges (`bevel=` in `finish`) and use smooth shading on rounded parts**: a hard 90 degree flat-shaded
+  corner shows no wear and no edge highlight.
+- **Vertex-colour AO** is multiplied in when the GLB material uses vertex colour; baking an AO term into
+  the vertex colour darkens crevices and also feeds the dirt term. Optional.
+- **Roughness / metallic come from the Blender material**: set `rough` and `metal` per material in
+  `prop_kit.mat_*`. Metallic is capped at `PropLoader.prop_look["metal_cap"]` (0.8 now that every
+  interior has a reflection probe). Real brass or iron can go to 0.7-0.8 with roughness 0.3-0.5.
+- **Reflection probe:** each interior scene (`tools/interior_assets.gd`) has one box-projected
+  `ReflectionProbe` that renders once at load and ignores the outdoor sky. Props pick it up
+  automatically: do not add probes to props. A *new interior* scene needs `_probe(...)` in
+  `interior_assets.gd`.
+- **Bounce light (VoxelGI):** each interior has a `VoxelGI` baked by `tools/bake_interior_gi.sh` into
+  `scenes/interiors/<room>_gi.res` (voxels of the room including `_art` props, so no UV2 / lightmap
+  UV is needed, and a prop does not need to be flagged static). After **adding or moving big props or
+  changing the room shell, re-run `tools/build_assets.sh assets` then `tools/bake_interior_gi.sh`** and
+  commit the `*_gi.res` (under 1 MB each). Small clutter does not need a re-bake.
+- **Screen-space reflections** run on Medium and High (Settings > Reflections); nothing for props to do.
+
 ## Pitfalls we have hit
 
 - In bpy scripts, `import bpy` **before** `import bmesh` (bmesh is not importable alone).

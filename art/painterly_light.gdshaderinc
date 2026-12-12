@@ -32,5 +32,5 @@ void light() {
 	float r = max(ROUGHNESS, 0.04);
 	float a2 = r * r * r * r;
 	float d = a2 / (PI * pow(ndh * ndh * (a2 - 1.0) + 1.0, 2.0));
-	SPECULAR_LIGHT += LIGHT_COLOR * d * clamp(ndl, 0.0, 1.0) * ATTENUATION * spec_strength * 0.25;
+	SPECULAR_LIGHT += LIGHT_COLOR * d * clamp(ndl, 0.0, 1.0) * ATTENUATION * spec_strength * 0.6;
 }
