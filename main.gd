@@ -469,6 +469,8 @@ func _apply_lighting() -> void:
 		fx.update(false, GameClock.minute_of_day, sky_rig, player.global_position, interiors)
 		return
 	fx.update(true, GameClock.minute_of_day, sky_rig, player.global_position, interiors)
+	fx.attach_halo(island)
+	fx.update_halo(DayDirector.lamp_lit, _daylight())
 	island.set_lamp(DayDirector.lamp_lit, DayDirector.weights_wound, _daylight())
 	rain.emitting = dd.rain
 	rain.global_position = player.global_position + Vector3(0, 14, 0)

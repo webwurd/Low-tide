@@ -82,6 +82,35 @@ func _apply_settings() -> void:
 	dust.speed_scale = 0.15 if calm else 1.0
 	_dust_mat.turbulence_enabled = not calm
 
+# --- lantern halo --------------------------------------------------------------
+
+var _halo: MeshInstance3D
+
+## A soft glow around the lens, parented to the beam pivot (turns with the lamp
+## but is billboarded, so it only brightens as a beam passes the eye).
+func attach_halo(island: Node) -> void:
+	if _halo != null or island.get("beam_pivot") == null:
+		return
+	var pivot: Node3D = island.beam_pivot
+	_halo = MeshInstance3D.new()
+	_halo.name = "LensHalo"
+	var q := QuadMesh.new()
+	q.size = Vector2(9.0, 9.0)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://art/lens_halo.gdshader")
+	q.material = m
+	_halo.mesh = q
+	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(_halo)
+
+## Halo strength follows the lamp state and the beam setting; day dims it.
+func update_halo(lit: bool, daylight: float) -> void:
+	if _halo == null:
+		return
+	_halo.visible = lit and bool(Settings.v("light_shafts"))
+	(_halo.mesh.material as ShaderMaterial).set_shader_parameter("intensity",
+		lerpf(0.9, 0.12, daylight) * float(Settings.v("beam_scale")))
+
 # --- per frame ----------------------------------------------------------------
 
 ## `outdoors` / `minute` / `dd` as for SkyRig.apply(); `focus` is the player's

@@ -30,3 +30,9 @@ func run() -> void:
 		ok(fx.dust.speed_scale < 0.5 and not fx._dust_mat.turbulence_enabled, "reduce_motion calms the dust")
 		cfg.set_v("reduce_motion", false)
 	cfg.set_v("quality_preset", old_preset)
+	print("== atmosphere fx: lantern halo")
+	if main != null:
+		await _frames(2)
+		ok(main.fx._halo != null and main.fx._halo.get_parent() == main.island.beam_pivot, "the lens halo hangs on the beam pivot")
+		var sh: Shader = load("res://art/beam.gdshader")
+		ok(sh.code.contains("core_glow") and sh.code.contains("shimmer"), "beam shader has core glow and shimmer")
