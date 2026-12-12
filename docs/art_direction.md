@@ -104,6 +104,25 @@ Values live in `art/looks/*.tres` and can be tuned in the Inspector.
 
 `tests/perf.gd` reports triangles / draw calls / objects per vantage for a preset.
 
+## Terrain, sea and exterior night (art/terrain.gdshader, world/ocean.gdshader, art/terrain_water_fx.gd)
+- **Ground** (`art/terrain.gdshader` + `art/terrain_layers.gdshaderinc`): granite, scree, sand, grass,
+  peat and moss layers chosen by height, slope and noise; every texture is sampled tile-free (two
+  rotated samples) and close-up detail fades to the macro colour beyond ~45-140 m. A worn footpath
+  runs pier -> fork -> cottage door / lighthouse (`Terrain.PATH_SEGMENTS`). Puddles on flat ground and
+  the path, tide pools on the intertidal rock, a damp swash band above the live tide line, frost and a
+  few snow drifts on cold, clear days and nights (`frost` global from `TerrainWaterFx.frost_amount`).
+  The height field and collision are untouched.
+- **Sea** (`world/ocean.gdshader`): shoal -> shallow -> deep ramp, a slate-green storm deep colour so a
+  storm sea stays readable, whitecaps and wind-torn streaks that grow with `wave_height`, contact foam
+  and sliding wash rings where water meets rock, piles and the wreck, sun / moon glitter, far water melting
+  into the horizon haze. Particle spray and tide-line decals are separate nodes (atmosphere session).
+- **Night**: moon key x2.4 on a clear night with softer shadows, sky ambient x0.7, a camera-following
+  unshadowed cool rim light (Medium/High), smaller stars in two layers (faint field and a few bright
+  warm/cool ones), a faint horizon glow, a longer lantern beam. Globals `moon_rim_color` /
+  `moon_rim_strength` are for the painterly shaders.
+- **Tiers** (`fx_tier` global = `SkyRig.tier()`): Low = single texture sample, no puddles, no sparkle, no
+  wash rings, no rim light. Medium and High add them. Foam and glitter animation cannot be judged from stills.
+
 ## Presentation
 - **Type:** Cormorant Garamond (titles, cards, prologue) and Work Sans (UI),
   both SIL OFL 1.1, bundled with their licences in `assets/fonts/`.
