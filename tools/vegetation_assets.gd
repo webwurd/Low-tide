@@ -60,9 +60,9 @@ static func _library_spruce(seed: int) -> Mesh:
 	inst.free()
 	var needles := ShaderMaterial.new()
 	needles.shader = load("res://art/foliage.gdshader")
-	needles.set_shader_parameter("card_tex", load("res://assets/models/spruce_1_Pine_Leaves.png"))
-	needles.set_shader_parameter("tint_a", Color(0.30, 0.44, 0.41))
-	needles.set_shader_parameter("tint_b", Color(0.24, 0.37, 0.34))
+	needles.set_shader_parameter("card_tex", load("res://assets/textures/spruce_needles.png"))
+	needles.set_shader_parameter("tint_a", Color(0.95, 1.0, 0.95))
+	needles.set_shader_parameter("tint_b", Color(0.78, 0.86, 0.82))
 	needles.set_shader_parameter("sway", 0.0)
 	ResourceSaver.save(needles, "res://assets/materials/spruce_needles.tres")
 	needles.take_over_path("res://assets/materials/spruce_needles.tres")
@@ -221,7 +221,7 @@ static func _scatter(meshes: Dictionary) -> void:
 			var pz := tz + rng.randf_range(-0.9, 0.9)
 			var h := Terrain.height(px, pz)
 			var south_view := absf(px) < 5.0 and pz > -2.0
-			if h > 4.8 and h < 10.4 and _slope(px, pz) < 0.42 and not south_view and _clear(px, pz, 1.2) and rng.randf() < 0.42:
+			if h > 4.8 and h < 10.4 and _slope(px, pz) < 0.42 and not south_view and _clear(px, pz, 3.2) and rng.randf() < 0.42:
 				var sc := rng.randf_range(0.65, 1.15)
 				var v := rng.randi() % 3
 				add.call("spruce", v, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc, sc)), Vector3(px, h - 0.25, pz)))

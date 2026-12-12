@@ -1,4 +1,4 @@
-[gd_scene load_steps=83 format=3]
+[gd_scene load_steps=80 format=3]
 
 [ext_resource type="ArrayMesh" path="res://assets/models/seaweed_4.res" id="1_sy6xw"]
 [ext_resource type="ArrayMesh" path="res://assets/models/seaweed_5.res" id="2_chpvn"]
@@ -8,8 +8,8 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/shrub_3.res" id="6_8f5k7"]
 [ext_resource type="ArrayMesh" path="res://assets/models/shrub_2.res" id="7_ile11"]
 [ext_resource type="ArrayMesh" path="res://assets/models/spruce_1.res" id="8_buulv"]
-[ext_resource type="ArrayMesh" path="res://assets/models/spruce_2.res" id="9_qemrb"]
-[ext_resource type="ArrayMesh" path="res://assets/models/spruce_3.res" id="10_q47se"]
+[ext_resource type="ArrayMesh" path="res://assets/models/spruce_3.res" id="9_qemrb"]
+[ext_resource type="ArrayMesh" path="res://assets/models/spruce_2.res" id="10_q47se"]
 
 [sub_resource type="MultiMesh" id="MultiMesh_vsjn3"]
 transform_format = 1
@@ -337,43 +337,45 @@ buffer = PackedFloat32Array(-0.372116, 0, 0.307659, 77.8231, 0, 0.193132, 0, 0.6
 
 [sub_resource type="MultiMesh" id="MultiMesh_mbuc4"]
 transform_format = 1
-instance_count = 2
+instance_count = 1
 mesh = ExtResource("8_buulv")
-buffer = PackedFloat32Array(-0.249107, 0, 0.943768, -9.50845, 0, 0.976091, 0, 4.58981, -0.943768, 0, -0.249107, -8.34036, -0.566405, 0, -0.614559, -4.41044, 0, 0.835761, 0, 5.1083, 0.614559, 0, -0.566405, -12.3049)
+buffer = PackedFloat32Array(-0.249107, 0, 0.943768, -9.50845, 0, 0.976091, 0, 4.58981, -0.943768, 0, -0.249107, -8.34036)
 
 [sub_resource type="MultiMesh" id="MultiMesh_3isv1"]
 transform_format = 1
-instance_count = 1
+instance_count = 2
 mesh = ExtResource("9_qemrb")
-buffer = PackedFloat32Array(0.6982, 0, 0.504999, -8.28979, 0, 0.861689, 0, 5.52643, -0.504999, 0, 0.6982, 8.7786)
+buffer = PackedFloat32Array(0.742393, 0, -0.368756, 8.08622, 0, 0.828932, 0, 7.40278, 0.368756, 0, 0.742393, 0.633108, 0.213219, 0, 0.756109, 10.1713, 0, 0.785597, 0, 5.63445, -0.756109, 0, 0.213219, 2.94167)
 
 [sub_resource type="MultiMesh" id="MultiMesh_7ppd7"]
 transform_format = 1
-instance_count = 4
-mesh = ExtResource("9_qemrb")
-buffer = PackedFloat32Array(0.326902, 0, 0.744477, 5.28609, 0, 0.813088, 0, 8.36483, -0.744477, 0, 0.326902, 2.79374, 0.860497, 0, 0.343115, 5.27113, 0, 0.926382, 0, 7.29826, -0.343115, 0, 0.860497, 5.0223, 0.106806, 0, 0.968764, 6.56281, 0, 0.974633, 0, 8.20538, -0.968764, 0, 0.106806, 1.17091, -0.929232, 0, 0.365523, 12.1826, 0, 0.998538, 0, 4.844, -0.365523, 0, -0.929232, 0.373214)
+instance_count = 1
+mesh = ExtResource("8_buulv")
+buffer = PackedFloat32Array(0.955842, 0, -0.227132, 7.96376, 0, 0.982458, 0, 4.90696, 0.227132, 0, 0.955842, 8.28711)
 
 [sub_resource type="MultiMesh" id="MultiMesh_yj1df"]
 transform_format = 1
 instance_count = 1
-mesh = ExtResource("8_buulv")
-buffer = PackedFloat32Array(-0.171354, 0, -0.941718, 5.68161, 0, 0.957181, 0, 5.14135, 0.941718, 0, -0.171354, 9.27136)
+mesh = ExtResource("10_q47se")
+buffer = PackedFloat32Array(-0.81158, 0, 0.0671674, 9.90301, 0, 0.814354, 0, 5.7098, -0.0671674, 0, -0.81158, -5.10951)
 
 [sub_resource type="MultiMesh" id="MultiMesh_sappu"]
 transform_format = 1
-instance_count = 3
+instance_count = 1
 mesh = ExtResource("8_buulv")
-buffer = PackedFloat32Array(1.07446, 0, -0.346185, 7.45611, 0, 1.12885, 0, 7.82224, 0.346185, 0, 1.07446, -3.39513, 0.748893, 0, 0.186774, 6.62963, 0, 0.771833, 0, 8.42419, -0.186774, 0, 0.748893, -1.2029, 0.79366, 0, -0.731845, 8.84977, 0, 1.07958, 0, 4.82106, 0.731845, 0, 0.79366, -8.89231)
+buffer = PackedFloat32Array(0.0389036, 0, 0.857294, 10.1286, 0, 0.858176, 0, 6.05533, -0.857294, 0, 0.0389036, -1.78918)
 
 [sub_resource type="MultiMesh" id="MultiMesh_plia4"]
 transform_format = 1
 instance_count = 1
-mesh = ExtResource("10_q47se")
-buffer = PackedFloat32Array(0.501841, 0, 0.64786, 7.2316, 0, 0.819492, 0, 4.80718, -0.64786, 0, 0.501841, 9.06451)
+mesh = ExtResource("9_qemrb")
+buffer = PackedFloat32Array(-0.446887, 0, 0.984743, 11.2347, 0, 1.0814, 0, 5.32587, -0.984743, 0, -0.446887, -0.751517)
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_dx6at"]
-height = 3.0
-radius = 0.35
+[sub_resource type="MultiMesh" id="MultiMesh_dx6at"]
+transform_format = 1
+instance_count = 1
+mesh = ExtResource("10_q47se")
+buffer = PackedFloat32Array(0.534702, 0, 0.765669, 11.054, 0, 0.933892, 0, 5.23602, -0.765669, 0, 0.534702, 2.69928)
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_wvwf4"]
 height = 3.0
@@ -404,18 +406,6 @@ height = 3.0
 radius = 0.35
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_flt13"]
-height = 3.0
-radius = 0.35
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_xg8ub"]
-height = 3.0
-radius = 0.35
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_kcwhb"]
-height = 3.0
-radius = 0.35
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_mxjtc"]
 height = 3.0
 radius = 0.35
 
@@ -793,19 +783,19 @@ visibility_range_end_margin = 10.0
 visibility_range_fade_mode = 1
 multimesh = SubResource("MultiMesh_mbuc4")
 
-[node name="spruce_1_m1_0" type="MultiMeshInstance3D" parent="."]
+[node name="spruce_2_0_0" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 420.0
 visibility_range_end_margin = 10.0
 visibility_range_fade_mode = 1
 multimesh = SubResource("MultiMesh_3isv1")
 
-[node name="spruce_1_0_0" type="MultiMeshInstance3D" parent="."]
+[node name="spruce_0_0_0" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 420.0
 visibility_range_end_margin = 10.0
 visibility_range_fade_mode = 1
 multimesh = SubResource("MultiMesh_7ppd7")
 
-[node name="spruce_0_0_0" type="MultiMeshInstance3D" parent="."]
+[node name="spruce_1_0_m1" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 420.0
 visibility_range_end_margin = 10.0
 visibility_range_fade_mode = 1
@@ -817,58 +807,48 @@ visibility_range_end_margin = 10.0
 visibility_range_fade_mode = 1
 multimesh = SubResource("MultiMesh_sappu")
 
-[node name="spruce_2_0_0" type="MultiMeshInstance3D" parent="."]
+[node name="spruce_2_0_m1" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 420.0
 visibility_range_end_margin = 10.0
 visibility_range_fade_mode = 1
 multimesh = SubResource("MultiMesh_plia4")
 
+[node name="spruce_1_0_0" type="MultiMeshInstance3D" parent="."]
+visibility_range_end = 420.0
+visibility_range_end_margin = 10.0
+visibility_range_fade_mode = 1
+multimesh = SubResource("MultiMesh_dx6at")
+
 [node name="TreeBodies" type="StaticBody3D" parent="."]
 
 [node name="Shape0" type="CollisionShape3D" parent="TreeBodies"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.50845, 6.33981, -8.34036)
-shape = SubResource("CylinderShape3D_dx6at")
-
-[node name="Shape1" type="CollisionShape3D" parent="TreeBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.28979, 7.27643, 8.7786)
 shape = SubResource("CylinderShape3D_wvwf4")
 
-[node name="Shape2" type="CollisionShape3D" parent="TreeBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.41044, 6.8583, -12.3049)
+[node name="Shape1" type="CollisionShape3D" parent="TreeBodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.08622, 9.15278, 0.633108)
 shape = SubResource("CylinderShape3D_5s6qo")
 
-[node name="Shape3" type="CollisionShape3D" parent="TreeBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.28609, 10.1148, 2.79374)
+[node name="Shape2" type="CollisionShape3D" parent="TreeBodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.96376, 6.65696, 8.28711)
 shape = SubResource("CylinderShape3D_dd61c")
 
-[node name="Shape4" type="CollisionShape3D" parent="TreeBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.27113, 9.04826, 5.0223)
+[node name="Shape3" type="CollisionShape3D" parent="TreeBodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.90301, 7.4598, -5.10951)
 shape = SubResource("CylinderShape3D_wpt8e")
 
-[node name="Shape5" type="CollisionShape3D" parent="TreeBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.68161, 6.89135, 9.27136)
+[node name="Shape4" type="CollisionShape3D" parent="TreeBodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.1286, 7.80533, -1.78918)
 shape = SubResource("CylinderShape3D_mx2dq")
 
-[node name="Shape6" type="CollisionShape3D" parent="TreeBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.45611, 9.57224, -3.39513)
+[node name="Shape5" type="CollisionShape3D" parent="TreeBodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.1713, 7.38445, 2.94167)
 shape = SubResource("CylinderShape3D_xahkq")
 
-[node name="Shape7" type="CollisionShape3D" parent="TreeBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.62963, 10.1742, -1.2029)
+[node name="Shape6" type="CollisionShape3D" parent="TreeBodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.2347, 7.07587, -0.751517)
 shape = SubResource("CylinderShape3D_fcctt")
 
-[node name="Shape8" type="CollisionShape3D" parent="TreeBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.56281, 9.95538, 1.17091)
+[node name="Shape7" type="CollisionShape3D" parent="TreeBodies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.054, 6.98602, 2.69928)
 shape = SubResource("CylinderShape3D_flt13")
-
-[node name="Shape9" type="CollisionShape3D" parent="TreeBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2316, 6.55718, 9.06451)
-shape = SubResource("CylinderShape3D_xg8ub")
-
-[node name="Shape10" type="CollisionShape3D" parent="TreeBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.84977, 6.57106, -8.89231)
-shape = SubResource("CylinderShape3D_kcwhb")
-
-[node name="Shape11" type="CollisionShape3D" parent="TreeBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.1826, 6.594, 0.373214)
-shape = SubResource("CylinderShape3D_mxjtc")
