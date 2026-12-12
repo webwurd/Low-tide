@@ -21,6 +21,7 @@ shader_parameter/detail_tex = ExtResource("2_ej8gr")
 shader_parameter/normal_tex = ExtResource("4_5do6v")
 shader_parameter/macro_tex = ExtResource("3_gvdif")
 shader_parameter/detail_strength = 0.35
+shader_parameter/detail_gain = 3.5
 shader_parameter/normal_strength = 0.6
 shader_parameter/tex_scale = 0.8
 shader_parameter/object_space = true

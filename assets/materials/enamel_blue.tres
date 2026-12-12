@@ -21,6 +21,7 @@ shader_parameter/detail_tex = ExtResource("2_0fqd6")
 shader_parameter/normal_tex = ExtResource("4_mna7v")
 shader_parameter/macro_tex = ExtResource("3_ylgjj")
 shader_parameter/detail_strength = 0.3
+shader_parameter/detail_gain = 3.5
 shader_parameter/normal_strength = 0.6
 shader_parameter/tex_scale = 1.2
 shader_parameter/object_space = true
