@@ -232,7 +232,7 @@ def rust():
     """Painted metal: fine brushed base, baked orange rust blooms with vertical
     rust runs, paint chips along the edges of the blooms."""
     brushd = warp(fnoise(70, 1.0, 2, 500, ax=30), np.zeros((N, N)), np.zeros((N, N)))
-    bloom_n = fnoise(71, 2.4, 1, 14)
+    bloom_n = fnoise(71, 2.0, 3, 30)
     bloom = smooth(0.52, 0.78, bloom_n) ** 1.3
     runs = smooth(0.55, 0.85, fnoise(72, 1.4, 2, 120, ay=0.1)) * smooth(0.40, 0.70, fnoise(73, 2.2, 1, 8)) * 1.0
     chip = smooth(0.70, 0.78, fnoise(74, 1.3, 4, 220)) * (0.2 + bloom * 0.5)
@@ -240,7 +240,7 @@ def rust():
     rustc = np.array([0.60, 0.40, 0.29]) * (0.88 + bloom_n[..., None] * 0.28)
     paint = np.stack([base, base, base * 1.01], -1)
     r = np.clip(bloom + runs * (1 - bloom), 0, 1)[..., None]
-    col = paint * (1 - r * 0.85) + rustc * r * 0.85
+    col = paint * (1 - r * 0.8) + rustc * r * 0.8
     col = col * (1 - chip[..., None] * 0.7) + np.array([0.34, 0.32, 0.31]) * chip[..., None] * 0.7
     h = 0.5 + r[..., 0] * 0.3 - chip * 0.35 + (brushd - 0.5) * 0.08
     rough = 0.5 + r[..., 0] * 0.35 - chip * 0.2 + (brushd - 0.5) * 0.1
@@ -248,8 +248,80 @@ def rust():
     return col, h, 2.0, np.stack([rough, cav, chip], -1)
 
 
+def granite():
+    """Weathered granite: soft strata, mottled pink/grey mineral variation, sparse
+    hairline cracks, ragged lichen patches. No crackle cells (they read as a tile)."""
+    x, y = grid()
+    wob = fnoise(80, 2.4, 1, 6) - 0.5
+    ang = -0.45
+    u = (x * np.cos(ang) + y * np.sin(ang)) / N
+    strata = np.sin((u * 7.0 + wob * 0.9) * 2 * np.pi) * 0.5 + 0.5
+    mott = fnoise(81, 2.0, 2, 40)
+    mott2 = fnoise(82, 1.6, 6, 120)
+    grain = fnoise(83, 0.9, 40, 260)
+    rid = np.abs(fnoise(84, 2.2, 2, 30) - 0.5)
+    crack = np.zeros((N, N))  # hairline cracks as ridge contours read as loops; left out
+    lich = smooth(0.62, 0.72, fnoise(86, 1.8, 6, 90)) * smooth(0.45, 0.65, fnoise(87, 2.2, 1, 7))
+    warm = (mott - 0.5)
+    v = (0.5 + (mott - 0.5) * 0.14 + (mott2 - 0.5) * 0.10 + (strata - 0.5) * 0.06
+         + (grain - 0.5) * 0.08 - crack * 0.0 + lich * 0.07)
+    alb = np.stack([v * (1.0 + warm * 0.10), v, v * (1.0 - warm * 0.07) - lich * 0.01], -1)
+    h = 0.5 + (mott2 - 0.5) * 0.5 + (grain - 0.5) * 0.25 - crack * 0.7 + lich * 0.1
+    rough = 0.5 + (mott2 - 0.5) * 0.2 + lich * 0.3
+    cav = 1 - np.clip(crack * 0.9, 0, 1)
+    return alb, h, 2.4, np.stack([rough, cav, lich], -1)
+
+
+def sand():
+    """Wind-rippled dry sand: soft warped ripples, gentle drifts, fine grain."""
+    x, y = grid()
+    w = fnoise(90, 2.4, 1, 6) - 0.5
+    w2 = fnoise(91, 2.0, 2, 20) - 0.5
+    rip = np.sin((y + w * 120 + w2 * 30) * 2 * np.pi * 11 / N) * 0.5 + 0.5
+    rip = smooth(0.0, 1.0, rip)
+    drift = fnoise(92, 2.4, 1, 8)
+    grain = fnoise(93, 0.8, 60, 400)
+    patch = fnoise(94, 2.0, 2, 30)
+    v = 0.5 + (rip - 0.5) * 0.05 + (drift - 0.5) * 0.10 + (grain - 0.5) * 0.08 + (patch - 0.5) * 0.06
+    h = 0.5 + (rip - 0.5) * 0.7 + (grain - 0.5) * 0.1
+    return tint(v, (1.0, 0.99, 0.95)), h, 1.6, np.stack([0.5 + (grain - 0.5) * 0.2, 1 - (1 - rip) * 0.2, rip * 0.0], -1)
+
+
+def moss():
+    """Soft rounded cushion clumps: lit tops, shaded gaps, hue drift."""
+    clump = fnoise(100, 1.2, 14, 90)
+    cl = smooth(0.15, 0.85, clump)
+    fine = fnoise(101, 1.0, 50, 300)
+    mott = fnoise(102, 2.2, 1, 14)
+    hue = fnoise(103, 2.4, 1, 6)
+    v = 0.5 + (cl - 0.5) * 0.10 + (fine - 0.5) * 0.10 + (mott - 0.5) * 0.12
+    alb = np.stack([v * (0.96 + hue * 0.08), v * 1.03, v * (0.93 + (1 - hue) * 0.06)], -1)
+    h = 0.5 + cl * 0.6 + (fine - 0.5) * 0.25
+    return alb, h, 2.0, np.stack([0.5 + (fine - 0.5) * 0.2, 1 - (1 - cl) * 0.5, np.zeros((N, N))], -1)
+
+
+def grass():
+    """Winter grass from above: dry-brush blade strokes at drifting angles, mixed
+    tan and olive."""
+    base = fnoise(110, 0.8, 30, 330)
+    blades = np.zeros((N, N))
+    for k, ang in enumerate([1.2, 1.7, 2.1, 0.7]):
+        blades += brush(base, 111 + k, 60, ang, 1.4) - 0.5
+    blades = blades / 4 * 3.0 + 0.5
+    clump = fnoise(115, 2.0, 3, 50)
+    patch = fnoise(116, 2.4, 1, 6)
+    v = 0.5 + (blades - 0.5) * 0.34 + (clump - 0.5) * 0.14
+    t_a = np.array([1.06, 1.0, 0.84])
+    t_b = np.array([0.90, 1.04, 0.92])
+    t = t_a * (1 - patch[..., None]) + t_b * patch[..., None]
+    alb = v[..., None] * t
+    h = 0.5 + (blades - 0.5) * 0.8 + (clump - 0.5) * 0.2
+    return alb, h, 2.0, np.stack([0.5 + (blades - 0.5) * 0.15, 1 - np.clip((0.5 - blades) * 0.8, 0, 1), np.zeros((N, N))], -1)
+
+
 TEXTURES = {'plaster': plaster, 'wood': wood, 'clapboard': clapboard,
-            'stone_courses': stone_courses, 'rust': rust}
+            'stone_courses': stone_courses, 'rust': rust,
+            'granite': granite, 'sand': sand, 'moss': moss, 'grass': grass}
 
 
 def main(argv):
