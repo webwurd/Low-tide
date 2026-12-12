@@ -33,7 +33,7 @@ func _run() -> void:
 	var pier: Vector3 = main.island.spawn_point
 	# Terrain: hillside, path to the cottage, clear morning.
 	clock.set_time(5, 560.0)
-	await _shoot("tw1_terrain_hill", _ground(-1.0, 16.0), 0.35, 0.12)
+	await _shoot("tw1_terrain_hill", _ground(-3.5, 15.0), 0.25, -0.12)
 	# Terrain: the sea-stack slope that read as a flat dark wedge.
 	clock.set_time(7, 440.0)
 	await _shoot("tw2_terrain_stack", _ground(-60.0, -4.0), 1.45, 0.0)
