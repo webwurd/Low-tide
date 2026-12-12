@@ -12,6 +12,32 @@
       "fit": "generated",
       "restyle": "wood_dark",
       "notes": "Worked example (docs/model_library.md). Disabled so the factory crate stays; set enabled to true and run tools/fetch_models.sh to try it."
+    },
+    {
+      "name": "barrel",
+      "source": "https://opengameart.org/sites/default/files/kenney_pirate-kit_2.1.zip",
+      "file": "Models/GLB format/barrel.glb",
+      "page": "https://opengameart.org/content/pirate-kit",
+      "licence": "CC0",
+      "author": "Kenney",
+      "sha256": "667ed2caf92954ddb98f7b7cede831fe99ab75063c26b25e23d32715bee9c943",
+      "fit": 0.72,
+      "restyle": "wood_weathered",
+      "enabled": true,
+      "notes": "Decorative clutter (Kenney Pirate Kit)."
+    },
+    {
+      "name": "bottle",
+      "source": "https://opengameart.org/sites/default/files/kenney_pirate-kit_2.1.zip",
+      "file": "Models/GLB format/bottle.glb",
+      "page": "https://opengameart.org/content/pirate-kit",
+      "licence": "CC0",
+      "author": "Kenney",
+      "sha256": "667ed2caf92954ddb98f7b7cede831fe99ab75063c26b25e23d32715bee9c943",
+      "fit": 0.3,
+      "restyle": "glass",
+      "enabled": true,
+      "notes": "Decorative clutter (Kenney Pirate Kit)."
     }
   ]
 }

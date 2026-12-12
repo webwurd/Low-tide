@@ -512,6 +512,13 @@ static func _small_props() -> void:
 	oc.lathe("keeper_red", _prof([[0.0, 0.0], [0.1, 0.0], [0.1, 0.24], [0.07, 0.28], [0.0, 0.28]]), 16, true)
 	oc.tube("iron", PackedVector3Array([Vector3(0.05, 0.27, 0), Vector3(0.1, 0.36, 0), Vector3(0.14, 0.42, 0)]), 0.008, 5)
 	_save(oc, "oil_can")
+	# Barrel and bottle: plain stand-ins; library models (assets/library/manifest.json) replace them.
+	var ba := MeshKit.new()
+	ba.lathe("wood_weathered", _prof([[0.0, 0.0], [0.24, 0.0], [0.3, 0.3], [0.24, 0.7], [0.0, 0.7]]), 14, true)
+	_save(ba, "barrel")
+	var bo := MeshKit.new()
+	bo.lathe("glass", _prof([[0.0, 0.0], [0.05, 0.0], [0.055, 0.17], [0.025, 0.22], [0.02, 0.3], [0.0, 0.3]]), 12, true)
+	_save(bo, "bottle")
 	# Curtain panel (hangs from origin, 1.2 tall, faces +Z) with soft folds.
 	var cu := MeshKit.new()
 	var folds := PackedVector2Array()

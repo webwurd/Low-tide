@@ -1,0 +1,28 @@
+{
+  "barrel": {
+    "author": "Kenney",
+    "entry": "e9ba35c0f8ccb9c96f552bf4a6705b65137f0ab52cafb17d9785901cb0258f10",
+    "file": "barrel.glb",
+    "licence": "CC0",
+    "output": "res://assets/models/barrel.glb",
+    "output_sha256": "72edddbf8cc89577dfba03e2fcbbb9aafc0eebef60d13e54715aa45ca79f9558",
+    "page": "https://opengameart.org/content/pirate-kit",
+    "restyle": "wood_weathered",
+    "source": "https://opengameart.org/sites/default/files/kenney_pirate-kit_2.1.zip",
+    "source_sha256": "667ed2caf92954ddb98f7b7cede831fe99ab75063c26b25e23d32715bee9c943",
+    "triangles": 148
+  },
+  "bottle": {
+    "author": "Kenney",
+    "entry": "9099d1d70df70dabd2622ceb12b06787b4f9b3baa3304ff1db1602ac8256b92d",
+    "file": "bottle.glb",
+    "licence": "CC0",
+    "output": "res://assets/models/bottle.glb",
+    "output_sha256": "20bd649a5d614d7be359b0f48168d3fdbc2bb9830e70243a6dcabd8f661abae2",
+    "page": "https://opengameart.org/content/pirate-kit",
+    "restyle": "glass",
+    "source": "https://opengameart.org/sites/default/files/kenney_pirate-kit_2.1.zip",
+    "source_sha256": "667ed2caf92954ddb98f7b7cede831fe99ab75063c26b25e23d32715bee9c943",
+    "triangles": 124
+  }
+}
