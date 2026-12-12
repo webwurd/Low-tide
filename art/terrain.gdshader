@@ -33,7 +33,7 @@ uniform sampler2D grass_nrm : hint_normal, filter_linear_mipmap_anisotropic, rep
 uniform vec4 sand_col : source_color = vec4(0.66, 0.6, 0.5, 1.0);
 uniform vec4 wet_sand_col : source_color = vec4(0.36, 0.34, 0.3, 1.0);
 uniform vec4 rock_col : source_color = vec4(0.5, 0.48, 0.47, 1.0);
-uniform vec4 rock_low_col : source_color = vec4(0.2, 0.23, 0.24, 1.0);
+uniform vec4 rock_low_col : source_color = vec4(0.3, 0.33, 0.34, 1.0);
 uniform vec4 weed_col : source_color = vec4(0.26, 0.28, 0.17, 1.0);
 uniform vec4 grass_col : source_color = vec4(0.5, 0.48, 0.27, 1.0);
 uniform vec4 grass_dry_col : source_color = vec4(0.34, 0.33, 0.19, 1.0);
@@ -116,6 +116,11 @@ void fragment() {
 	float strata = sin(p.y * 2.6 + m.g * 7.0 + m2.b * 3.0) * 0.5 + 0.5;
 	vec3 rock = mix(rock_low_col.rgb, rock_col.rgb, smoothstep(1.2, 5.0, h)) * rock_d * rock_f;
 	rock *= 0.88 + 0.24 * mix(strata, m2.g, 0.5);
+	// Big-scale colour: cool blue-grey and warm pink-grey patches, plus dark wet streaks
+	// running down steep faces, so a whole stack is never one flat tone.
+	rock *= mix(vec3(0.82, 0.9, 1.08), vec3(1.2, 1.02, 0.84), smoothstep(0.3, 0.7, m.g * 0.6 + m2.r * 0.4)) * (0.78 + 0.5 * m2.b);
+	float drip = smoothstep(0.55, 0.85, t_noise(vec2((p.x + p.z) * 1.7, p.y * 0.22 + m.r * 3.0)));
+	rock *= 1.0 - 0.32 * drip * smoothstep(0.2, 0.5, slope);
 	rock = mix(rock, weed_col.rgb * rock_d, smoothstep(4.0, 2.6, h) * smoothstep(0.45, 0.7, m2.g) * 0.8);
 	// Lichen speckle on upward faces above the splash zone.
 	float lichen = smoothstep(0.62, 0.78, m3.r * 0.6 + t_noise(p.xz * 2.3) * 0.5) * n.y * smoothstep(4.0, 6.0, h);
