@@ -309,9 +309,10 @@ def add_book(bm, cx, y0, cz, w, h, d, col, lean=0.0, yaw=0.0):
     m = Matrix.Translation((cx, y0, cz)) @ Matrix.Rotation(yaw, 4, "Y") @ Matrix.Rotation(lean, 4, "Z") @ Matrix.Translation((0, h / 2, 0))
     bmesh.ops.transform(bm, matrix=m, verts=res["verts"])
 
-def finish(name, bm, material, bevel=0.0, parent=None, pivot=None, smooth=None):
+def finish(name, bm, material, bevel=0.0, parent=None, pivot=None, smooth=None, recalc=True):
     """pivot: glTF-space point that becomes the object origin (needles, knobs, handsets turn about it)."""
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if recalc:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name)
     if pivot is not None:
         bmesh.ops.translate(bm, verts=bm.verts, vec=(-pivot[0], -pivot[1], -pivot[2]))
@@ -349,3 +350,120 @@ def export_glb(name):
             o.to_mesh_clear()
     print("EXPORTED", path, os.path.getsize(path), "bytes,", tris, "triangles")
     return path
+
+
+# ---------------------------------------------------------------- timber members (added for the exterior landmarks)
+def timber(bm, m, size, rnd, tile=2.5):
+    """Cube with transform m (unit cube -> member of dimensions `size`); the grain texture runs along
+    the member's longest axis (texture: grain down the image, e.g. timber_tex). rnd: random.Random."""
+    verts = bmesh.ops.create_cube(bm, size=1.0, matrix=m)["verts"]
+    inv = m.inverted()
+    uv = bm.loops.layers.uv.verify()
+    long_ax = max(range(3), key=lambda i: size[i])
+    off = rnd.random()
+    for f in {f for v in verts for f in v.link_faces}:
+        nl = inv.to_3x3() @ f.normal
+        ax = max(range(3), key=lambda i: abs(nl[i]))
+        for l in f.loops:
+            c = inv @ l.vert.co
+            if ax == long_ax:                      # end grain
+                o = [i for i in range(3) if i != long_ax]
+                l[uv].uv = (c[o[0]] * size[o[0]] * tile + off, c[o[1]] * size[o[1]] * tile)
+            else:
+                o = [i for i in range(3) if i != long_ax and i != ax][0]
+                l[uv].uv = (c[o] * size[o] * tile + off, c[long_ax] * size[long_ax] * 0.9 + off)
+    return verts
+
+def rbox(bm, cx, cy, cz, sx, sy, sz, rnd, yaw=0.0, roll=0.0, pitch=0.0, tile=2.5):
+    """timber() from a centre, size and small rotations (radians)."""
+    m = (Matrix.Translation((cx, cy, cz)) @ Matrix.Rotation(yaw, 4, "Y") @ Matrix.Rotation(roll, 4, "Z")
+         @ Matrix.Rotation(pitch, 4, "X") @ Matrix.Diagonal((sx, sy, sz, 1.0)))
+    return timber(bm, m, (sx, sy, sz), rnd, tile)
+
+def beam_between(bm, a, b, w, h, rnd, tile=2.5):
+    """Square member from point a to point b (braces, stays)."""
+    a = Vector(a); b = Vector(b); d = b - a; L = d.length
+    up = Vector((0, 0, 1)) if abs(d.normalized().z) < 0.9 else Vector((1, 0, 0))
+    z = d.normalized(); x = up.cross(z).normalized(); y = z.cross(x)
+    m = Matrix((x * w, y * h, z * L)).transposed().to_4x4()
+    m.translation = (a + b) / 2
+    timber(bm, m, (w, h, L), rnd, tile)
+
+def timber_tex(path, dark, light, size=512, freq=22.0):
+    """Silvered timber: fine grain down the image, pale salt streaks, a few dark weather checks."""
+    n_low = fbm(size, (2, 3, 5)); n_hi = fbm(size, (48, 96, 192), [1, .6, .35])
+    xs = np.linspace(0, 1, size, dtype=np.float32)[None, :].repeat(size, 0)
+    g = np.sin((xs * freq + n_low * 2.5) * math.pi) * 0.5 + 0.5
+    g = g * 0.4 + n_hi * 0.6
+    col = np.array(dark) + (np.array(light) - np.array(dark)) * g[..., None]
+    col = col * (0.85 + 0.3 * fbm(size, (4, 12, 40), [1, .6, .3])[..., None])
+    checks = (fbm(size, (96, 192), [1, .6]) > 0.8) & (xs % 0.25 < 0.02)
+    col[checks] *= 0.55
+    _save_rgb(path, col)
+
+
+# ---------------------------------------------------------------- hand-wound faces and wrapping textures (lighthouse)
+class FaceBuilder:
+    """bmesh wrapper that shares vertices and flips each face to point along a wanted direction,
+    so open or revolved surfaces get correct normals without recalc_face_normals."""
+    def __init__(self):
+        self.bm = bmesh.new(); self.cache = {}; self.uv = self.bm.loops.layers.uv.verify()
+    def v(self, p):
+        k = (round(p[0], 4), round(p[1], 4), round(p[2], 4))
+        if k not in self.cache: self.cache[k] = self.bm.verts.new(p)
+        return self.cache[k]
+    def face(self, pts, uvs, want):
+        vs, us = [], []
+        for p, u in zip(pts, uvs):
+            vv = self.v(p)
+            if vs and vs[-1] is vv: continue
+            vs.append(vv); us.append(u)
+        if len(vs) > 1 and vs[0] is vs[-1]: vs.pop(); us.pop()
+        if len(set(vs)) < 3: return
+        n = Vector((0, 0, 0))
+        for i in range(len(vs)):
+            a = vs[i].co; b = vs[(i + 1) % len(vs)].co
+            n += Vector(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+        if n.dot(Vector(want)) < 0:
+            vs.reverse(); us.reverse()
+        try: f = self.bm.faces.new(vs)
+        except ValueError: return
+        for l in f.loops:
+            l[self.uv].uv = us[vs.index(l.vert)]
+
+def wrap_x(a):
+    """Make a 2-D array wrap seamlessly left-to-right (cross-fade with a half-rolled copy)."""
+    n = a.shape[1]; x = np.linspace(0, 1, n)
+    w = (1 - np.abs(2 * x - 1))[None, :]
+    if a.ndim == 3: w = w[..., None]
+    return a * w + np.roll(a, n // 2, 1) * (1 - w)
+
+def wrap_xy(a):
+    """Make a square array tile seamlessly in both directions."""
+    n = a.shape[0]; t = 1 - np.abs(2 * np.linspace(0, 1, n) - 1)
+    tx = t[None, :]; ty = t[:, None]
+    if a.ndim == 3: tx = tx[..., None]; ty = ty[..., None]
+    return (a * tx * ty + np.roll(a, n // 2, 1) * (1 - tx) * ty + np.roll(a, n // 2, 0) * tx * (1 - ty)
+            + np.roll(np.roll(a, n // 2, 0), n // 2, 1) * (1 - tx) * (1 - ty))
+
+def save_rgb(path, col):
+    _save_rgb(path, col)
+
+
+def ylathe(fb, profile, seg, uvfn):
+    """Revolve profile [(r, y), ...] about the y axis into FaceBuilder `fb`, +Z at angle 0. Walk the profile with the outside on
+    its right (up the wall, inward across a top). uvfn(k_frac, r, y) -> (u, v). Points are (r sin a, y, r cos a)."""
+    P = lambda rr, y, a: (rr * math.sin(a), y, rr * math.cos(a))
+    for (r0, y0), (r1, y1) in zip(profile, profile[1:]):
+        dr, dy = r1 - r0, y1 - y0
+        L = math.hypot(dr, dy)
+        if L < 1e-6: continue
+        nr, ny = dy / L, -dr / L
+        for k in range(seg):
+            a0, a1 = TAU_ * k / seg, TAU_ * (k + 1) / seg
+            am = (a0 + a1) / 2
+            fb.face([P(r0, y0, a0), P(r0, y0, a1), P(r1, y1, a1), P(r1, y1, a0)],
+                    [uvfn(k / seg, r0, y0), uvfn((k + 1) / seg, r0, y0), uvfn((k + 1) / seg, r1, y1), uvfn(k / seg, r1, y1)],
+                    (nr * math.sin(am), ny, nr * math.cos(am)))
+
+TAU_ = 2 * math.pi

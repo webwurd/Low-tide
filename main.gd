@@ -103,7 +103,10 @@ func _ready() -> void:
 	tender.name = "Tender"
 	var hull := MeshInstance3D.new()
 	hull.mesh = load("res://assets/models/tender.res")
+	hull.name = "Hull"
+	hull.set_meta("prop", "tender")
 	tender.add_child(hull)
+	PropLoader.apply_overrides(tender)     # swaps in assets/models/tender.glb (Blender hull)
 	tender.visible = false
 	add_child(tender)
 	hud.prologue.shot_requested.connect(func(i, secs):
