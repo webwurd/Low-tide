@@ -98,3 +98,23 @@ three share it.
 - Merge quality: the generated scenes were regenerated, not hand-merged; the rope_coil choice and the licences layout were arbitrary (the cottage version won).
 - Painterly-shader changes (item 1, 3, 7) will ripple through every material; they need a before/after shot set to avoid regressions.
 - Parallel sessions will keep regenerating the same scene files; the next merge will conflict again unless interiors are regenerated once, after all art lands.
+
+## 7. Status after the fix pass (this branch)
+
+Tests: 825 checks, 0 failures after the fixes. Re-rendered only r10, r21 (cottage, golden lighthouse); everything else is code-verified, not visually re-checked.
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Shiny rocks | **Not fixed.** A matte roughness floor (0.6 for non-metals) went into `art/painterly_surface.gdshaderinc` but the rocks in r21 look the same: the sheen is not coming from roughness. Needs a look at rim light and `spec_strength` in `art/painterly_prop.gdshader` for rock materials, plus the shape work. |
+| 2 | Terrain | Left to `claude/art-terrain-water` (terrain layers, path, frost). |
+| 3 | Spruce | Partly: cut-out foliage now matte, muted and dither-fades near the lens (`art/prop_loader.gd`). The near-camera leaf cards in r21 are still large; verify the fade actually fires on the spruce. Not made fully painterly. |
+| 4 | Night | Left to `claude/art-terrain-water` (moon key, rim, stars, beam). |
+| 5 | AA | **Reverted.** MSAA 2x as the default blurred the whole frame in the software renderer and FXAA was not the cause. Defaults are unchanged; needs a real-GPU check before changing them. |
+| 6 | Clipboard | Done: paper emission 0.55 to 0.3, held lower and slightly further. Still large; a design call for the interaction owner. |
+| 7 | Dirty walls | Done for plaster, cool plaster and wainscot (less damp patch and cavity dirt); r10 reads cleaner. Lantern roof and the texture repaint remain with the textures branch. |
+| 8 | Cottage orange | Done: indoor ambient cool slate (`INDOOR_AMBIENT` 56607c, energy 0.4), window spill 2.0 to 2.8. r10 now has a cool/warm split. |
+| 9 | Dust motes | Done: soft round sprite, fades near the lens. Not seen in motion. |
+| 10 | Stray artefacts | Orange rain streak fixed (rain is now unlit). The thin dark line in r23 is **not found** (not the cable, hydrophone or bell buoy code). |
+| 11 | Storm sea | Left to `claude/art-terrain-water`. |
+| 12-15 | Wreck/scree, lens room hero, boat dressing, pier tide digits | Not done (Blender prop and scene work). |
+| - | Housekeeping | GI re-baked for all three interiors; licences sections unified. Texture dedupe not done (kept, they are tiny and shared by import paths). |
