@@ -35,8 +35,8 @@ uniform vec4 wet_sand_col : source_color = vec4(0.36, 0.34, 0.3, 1.0);
 uniform vec4 rock_col : source_color = vec4(0.5, 0.48, 0.47, 1.0);
 uniform vec4 rock_low_col : source_color = vec4(0.2, 0.23, 0.24, 1.0);
 uniform vec4 weed_col : source_color = vec4(0.26, 0.28, 0.17, 1.0);
-uniform vec4 grass_col : source_color = vec4(0.6, 0.52, 0.31, 1.0);
-uniform vec4 grass_dry_col : source_color = vec4(0.4, 0.4, 0.24, 1.0);
+uniform vec4 grass_col : source_color = vec4(0.5, 0.48, 0.27, 1.0);
+uniform vec4 grass_dry_col : source_color = vec4(0.34, 0.33, 0.19, 1.0);
 uniform vec4 moss_col : source_color = vec4(0.3, 0.38, 0.27, 1.0);
 uniform vec4 peat_col : source_color = vec4(0.17, 0.14, 0.11, 1.0);
 uniform vec4 scree_light_col : source_color = vec4(0.58, 0.54, 0.5, 1.0);
@@ -96,12 +96,12 @@ void fragment() {
 		1.0 - smoothstep(13.0, 19.0, length(p.xz - vec2(-74.0, -8.0))));
 	float rock_m = max(smoothstep(0.24, 0.42, slope + (m.r - 0.5) * 0.25), stack * smoothstep(0.6, 1.6, h));
 	float grass_m = smoothstep(3.4, 5.0, h) * (1.0 - rock_m);
-	float moss_m = smoothstep(7.6, 9.6, h) * smoothstep(0.35, 0.65, m.b) * grass_m;
+	float moss_m = smoothstep(5.2, 8.0, h) * smoothstep(0.3, 0.6, m.b) * grass_m;
 	// Dark peat where the ground dips between knolls (low `m2.g`, below the summit moss).
-	float peat_m = grass_m * smoothstep(0.5, 0.2, m2.g) * (1.0 - moss_m) * smoothstep(0.55, 0.3, m.b) * 0.9;
+	float peat_m = grass_m * smoothstep(0.62, 0.28, m2.g) * (1.0 - moss_m) * smoothstep(0.7, 0.35, m.b) * 0.95;
 	// Scree: loose stones on the skirts of outcrops (the band between grass and sheer rock).
 	float skirt = smoothstep(0.12, 0.26, slope) * (1.0 - smoothstep(0.42, 0.62, slope));
-	float scree_m = clamp(skirt * (0.35 + 0.8 * m3.g) + rock_m * (1.0 - rock_m) * 2.2 * m3.b, 0.0, 1.0)
+	float scree_m = clamp(skirt * (0.55 + 0.9 * m3.g) + rock_m * (1.0 - rock_m) * 3.0 * m3.b, 0.0, 1.0)
 		* smoothstep(2.6, 4.2, h) * (1.0 - sand_m);
 
 	// ---- Albedo layers ----
